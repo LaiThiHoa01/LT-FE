@@ -15,7 +15,11 @@ export default function UserInfo() {
         if (!activeTarget) return;
         const confirmLeave = window.confirm(`Bạn có chắc muốn rời nhóm "${activeTarget.name}" không?`);
         if (confirmLeave) {
-            sendOutRoom(activeTarget.name);
+            const send = sendOutRoom(activeTarget.name);
+            if(!send) {
+                window.alert("Chưa kết nối được server. Vui lòng thử lại")
+                return;
+            }
             dispatch(closeInfo());
         }
     };

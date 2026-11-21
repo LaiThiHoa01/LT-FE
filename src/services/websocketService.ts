@@ -55,6 +55,7 @@ export function useWebSocket() {
             try {
                 response = JSON.parse(String(event.data));
             } catch {
+                console.error("Server gửi dữ liệu không đọc được")
                 return;
             }
             console.log("dữ liệu", response);
@@ -87,9 +88,6 @@ export function useWebSocket() {
                 localStorage.removeItem("RE_LOGIN_CODE");
                 localStorage.removeItem("username");
                 store.dispatch(clearAuth());
-                // if (window.location.pathname.includes("/chat")) {
-                //     window.location.replace("/login");
-                // }
                 return;
             }
             if((response.event === "LOGIN" || response.event === "RE_LOGIN") && response.status === "success") {

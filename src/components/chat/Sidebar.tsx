@@ -6,7 +6,7 @@ import {type SubmitEvent, useRef, useState} from "react";
 import {useNavigate} from "react-router";
 import {logoutAPI} from "../../services/authService.ts";
 import {useAppDispatch} from "../../store/store.ts";
-import {addConnectUser} from "../../store/slices/chatSlice.ts";
+import {addConnectUser, resetChat} from "../../store/slices/chatSlice.ts";
 import {sendCheckUserExist} from "../../services/chatService.ts";
 import {clearAuth} from "../../store/slices/authSlice.ts";
 
@@ -83,6 +83,7 @@ function handleCreateRoom(event: SubmitEvent<HTMLFormElement>) {
         localStorage.removeItem("username");
         localStorage.removeItem("RE_LOGIN_CODE");
         dispatch(clearAuth());
+        dispatch(resetChat());
         navigate('/login', {replace:true});
     }
 

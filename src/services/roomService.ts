@@ -23,10 +23,10 @@ export function sendJoinRoom(name: string) {
     if (!roomName) return;
     sendGetPeopleMessages(roomName, 1, 1);
 }
-export function sendOutRoom(name: string) {
+export function sendOutRoom(name: string): boolean {
     const roomName = name.trim();
-    if (!roomName) return;
-    sendJsonMessage({
+    if (!roomName) return false;
+    return sendJsonMessage({
         action: "onchat",
         data: {
             event: "OUT_ROOM",

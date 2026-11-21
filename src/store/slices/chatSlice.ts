@@ -71,11 +71,11 @@ const chatSlice = createSlice({
                 };
             });
             state.users = newUsers;
-            for (const prev of prevUsers) {
-                if (prev.type === 1 && !state.users.some(u => u.id === prev.id)) {
-                    state.users.unshift(prev);
-                }
-            }
+            // for (const prev of prevUsers) {
+            //     if (prev.type === 1 && !state.users.some(u => u.id === prev.id)) {
+            //         state.users.unshift(prev);
+            //     }
+            // }
             const activeUser = state.users.find(
                 user => user.id === state.activeConversationId
             ) ?? state.users[0];
