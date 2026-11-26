@@ -1,0 +1,85 @@
+.audio-call-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+.audio-call-box {
+    width: 320px;
+    background: #1e293b;
+    color: #ffffff;
+    border-radius: 16px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    font-family: 'Montserrat', sans-serif;
+}
+.audio-call-title {
+    font-size: 13px;
+    color: #cbd5e1;
+    margin-bottom: 20px;
+}
+.audio-call-avatar {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid #0068ff;
+    margin-bottom: 14px;
+}
+.audio-call-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.audio-call-name {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 6px;
+}
+.audio-call-status {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-bottom: 26px;
+}
+.audio-call-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+}
+.audio-call-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease;
+}
+.audio-call-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+.audio-call-btn.active {
+    background: #ffffff;
+    color: #1e293b;
+}
+.audio-call-btn.hangup {
+    background: #ef4444;
+    color: #ffffff;
+}
+.audio-call-btn.hangup:hover {
+    background: #dc2626;
+}
