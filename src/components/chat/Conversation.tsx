@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { useAppDispatch, useAppSelector } from '../../store/store';
 import {addMessage, toggleInfo} from '../../store/slices/chatSlice';
+import { startCall } from '../../store/slices/callSlice';
 import type { Message } from '../../types/chat';
 import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
 
@@ -98,6 +99,11 @@ export default function Conversation() {
                         </div>
                     </div>
                     <div className="heading-right">
+                        {activeUser.type === 0 && (
+                            <button type="button" className="info-toggle-btn" onClick={() => dispatch(startCall(activeUser.name))} title="Gọi thoại">
+                                <i className="fa-solid fa-phone"></i>
+                            </button>
+                        )}
                         <button className={`info-toggle-btn ${isInfoOpen ? "active" : ""}`} onClick={()=> dispatch(toggleInfo())}
                             title="Thông tin hội thoại">
                             <i className="fa-solid fa-circle-info"></i>

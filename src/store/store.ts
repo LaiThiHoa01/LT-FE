@@ -3,11 +3,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { TypedUseSelectorHook } from 'react-redux';
 import chatReducer from './slices/chatSlice';
 import authSlice from "./slices/authSlice.ts";
+import callSlide from "./slices/callSlice.ts";
 
 export const store = configureStore({
     reducer: {
         chat: chatReducer,
         auth: authSlice,
+        audio: callSlide,
     },
 });
 
