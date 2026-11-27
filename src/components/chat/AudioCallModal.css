@@ -83,3 +83,10 @@
 .audio-call-btn.hangup:hover {
     background: #dc2626;
 }
+.audio-call-btn.accept {
+    background: #22c55e;
+    color: #ffffff;
+}
+.audio-call-btn.accept:hover {
+    background: #16a34a;
+}

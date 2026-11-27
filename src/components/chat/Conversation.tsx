@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { useAppDispatch, useAppSelector } from '../../store/store';
 import {addMessage, toggleInfo} from '../../store/slices/chatSlice';
-import { startCall } from '../../store/slices/callSlice';
 import type { Message } from '../../types/chat';
 import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
+import { initiateCall } from '../../services/callService.ts';
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 function getDateLabel(dateStr: string): string {
@@ -100,7 +100,7 @@ export default function Conversation() {
                     </div>
                     <div className="heading-right">
                         {activeUser.type === 0 && (
-                            <button type="button" className="info-toggle-btn" onClick={() => dispatch(startCall(activeUser.name))} title="Gọi thoại">
+                            <button type="button" className="info-toggle-btn" onClick={() => initiateCall(activeUser.name)}>
                                 <i className="fa-solid fa-phone"></i>
                             </button>
                         )}

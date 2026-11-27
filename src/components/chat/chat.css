@@ -156,3 +156,9 @@
     padding: 3px 12px;
     border-radius: 12px;
 }
+.heading-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
