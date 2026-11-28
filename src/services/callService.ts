@@ -1,4 +1,4 @@
-import { callConnected, endCall, receiveCall, startCall, toggleMute } from "../store/slices/callSlice";
+import { callConnected, endCall, receiveCall, startCall, toggleMute, toggleSpeakerMute } from "../store/slices/callSlice";
 import { store } from "../store/store";
 import { sendJsonMessage } from "./websocketService";
 
@@ -50,6 +50,7 @@ async function createPeer(peerUsername: string) {
     pc.ontrack = (e) => {
         remoteAudio ??= new Audio();
         remoteAudio.autoplay = true;
+        remoteAudio.muted = store.getState().audio.isSpeakerMuted;
         remoteAudio.srcObject = e.streams[0];
         remoteAudio.play().catch(() => {});
     };
@@ -61,7 +62,10 @@ function resetCall() {
     pc = null;
     localStream?.getTracks().forEach((t) => t.stop());
     localStream = null;
-    if (remoteAudio) remoteAudio.srcObject = null;
+    if (remoteAudio) {
+        remoteAudio.srcObject = null;
+        remoteAudio.muted = false;
+    }
     pendingIce = [];
     store.dispatch(endCall());
 }
@@ -84,6 +88,13 @@ export function toggleCallMute() {
     localStream?.getAudioTracks().forEach((track) => {
         track.enabled = !isMuted;
     });
+}
+export function toggleCallSpeaker() {
+    store.dispatch(toggleSpeakerMute());
+    const { isSpeakerMuted } = store.getState().audio;
+    if (remoteAudio) {
+        remoteAudio.muted = isSpeakerMuted;
+    }
 }
 export async function handleCallSignal(fromUser: string, rawMessage: string) {
     if (!isCallSignal(rawMessage)) return;

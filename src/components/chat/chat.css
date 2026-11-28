@@ -161,4 +161,80 @@
     align-items: center;
     gap: 6px;
 }
+.call-log-card {
+    width: 150px;
+    border-radius: 12px;
+    padding: 10px 10px 5px;
+    margin-top: 10px;
+    border: 1px solid rgb(103 166 255);
+}
+.call-log-card.my-call {
+    background-color: rgb(229 241 255);
+    margin-left: auto;
+    margin-right: 5px;
+}
+.call-log-card.other-call {
+    background-color: #ffffff;
+    margin-right: auto;
+    margin-left: 10px;
+}
+.call-log-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #081c36;
+    margin-bottom: 10px;
+}
+.call-log-title.missed {
+    color: #e53935;
+}
+.call-log-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #5c6f82;
+}
+.call-log-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+}
+.call-log-phone {
+    font-size: 16px;
+    color: #707d8f;
+}
+.call-log-arrow {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    font-size: 10px;
+    transform: rotate(45deg);
+}
+.call-log-arrow.ok {
+    color: #22c55e;
+}
+.call-log-arrow.missed {
+    color: #e53935;
+}
+.call-log-divider {
+    height: 1px;
+    background-color: #cbd5e1;
+    margin: 12px 0 10px;
+}
+.call-log-callback {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: #0068ff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 0;
+}
+.call-log-callback:hover {
+    text-decoration: underline;
+}
 
