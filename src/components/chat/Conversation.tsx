@@ -1,6 +1,6 @@
 import './chat.css'
 import avatarImg from '../../assets/woman_7185906.png'
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { useAppDispatch, useAppSelector } from '../../store/store';
 import {addMessage, toggleInfo} from '../../store/slices/chatSlice';
@@ -8,7 +8,7 @@ import type { Message } from '../../types/chat';
 import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
 import { initiateCall } from '../../services/callService.ts';
 import { uploadMedia } from '../../services/mediaService.ts';
-import { encodeMessage } from '../../utils/messageFormat.ts';
+import { encodeMessage, getSearchableText } from '../../utils/messageFormat.ts';
 import MessageItem from './MessageItem.tsx';
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -24,13 +24,25 @@ function getDateLabel(dateStr: string): string {
     return `${DAYS_VI[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 }
 
+function findMatchedIds(list: Message[], query: string): string[] {
+    const keyword = query.trim().toLowerCase();
+    if (!keyword) return [];
+    return list
+        .filter((msg) => getSearchableText(msg.text).toLowerCase().includes(keyword))
+        .map((msg) => msg.id);
+}
+
 export default function Conversation() {
     const dispatch = useAppDispatch();
     const [showPicker, setShowPicker] = useState(false);
     const [inputText, setInputText] = useState("");
     const [isUploading, setIsUploading] = useState(false);
+    const [isSearchOpen, setIsSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [matchIndex, setMatchIndex] = useState(0);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
     const activeConversationId = useAppSelector((state) => state.chat.activeConversationId);
     const users = useAppSelector((state) => state.chat.users);
@@ -39,17 +51,39 @@ export default function Conversation() {
     const activeUser = users.find((u) => u.id === activeConversationId) || users[0];
     const currentUserName = activeUser?.name || "User";
     const currentUserImg = activeUser?.img ||  avatarImg;
-    const messages = (activeUser ? messagesByUser[activeUser.id] : []) || [];
+    const messages = useMemo(
+        () => (activeUser ? messagesByUser[activeUser.id] : []) || [],
+        [activeUser, messagesByUser]
+    );
+    const matchedIds = useMemo(() => findMatchedIds(messages, searchQuery), [messages, searchQuery]);
+    const activeMatchIndex = matchedIds.length > 0 ? Math.min(matchIndex, matchedIds.length - 1) : 0;
+    const activeMatchId = isSearchOpen && matchedIds.length > 0 ? matchedIds[activeMatchIndex] : null;
+    const searchCountText = !searchQuery.trim()
+        ? ''
+        : matchedIds.length > 0
+            ? `${activeMatchIndex + 1}/${matchedIds.length}`
+            : '0/0';
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
 
     useEffect(() => {
-        scrollToBottom();
-    }, [messages]);
+        if (!isSearchOpen) {
+            scrollToBottom();
+        }
+    }, [messages, isSearchOpen]);
 
     useEffect(() => {
+        if (isSearchOpen && activeMatchId) {
+            messageRefs.current[activeMatchId]?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    }, [isSearchOpen, activeMatchId]);
+
+    useEffect(() => {
+        setIsSearchOpen(false);
+        setSearchQuery("");
+        setMatchIndex(0);
         if (activeUser?.name) {
             sendGetPeopleMessages(activeUser.name, 1, activeUser.type);
         }
@@ -99,6 +133,25 @@ export default function Conversation() {
         }
     };
 
+    const handleSearchChange = (value: string) => {
+        const nextMatches = findMatchedIds(messages, value);
+        setSearchQuery(value);
+        setMatchIndex(nextMatches.length > 0 ? nextMatches.length - 1 : 0);
+    };
+
+    const toggleSearch = () => {
+        if (isSearchOpen) {
+            setIsSearchOpen(false);
+            setSearchQuery("");
+            setMatchIndex(0);
+        } else {
+            setIsSearchOpen(true);
+        }
+    };
+
+    const goPrevMatch = () => setMatchIndex((prev) => (prev - 1 + matchedIds.length) % matchedIds.length);
+    const goNextMatch = () => setMatchIndex((prev) => (prev + 1) % matchedIds.length);
+
     const sendEmoji = (emoji: any) => {
         setInputText(prev => prev + emoji.emoji);
     };
@@ -131,12 +184,51 @@ export default function Conversation() {
                                 <i className="fa-solid fa-phone"></i>
                             </button>
                         )}
-                        <button className={`info-toggle-btn ${isInfoOpen ? "active" : ""}`} onClick={()=> dispatch(toggleInfo())}
+                        <button
+                            type="button"
+                            className={`info-toggle-btn ${isSearchOpen ? "active" : ""}`}
+                            onClick={toggleSearch}
+                        >
+                            <i className="fa-solid fa-magnifying-glass"></i>
+                        </button>
+                        <button type="button" className={`info-toggle-btn ${isInfoOpen ? "active" : ""}`} onClick={()=> dispatch(toggleInfo())}
                             title="Thông tin hội thoại">
                             <i className="fa-solid fa-circle-info"></i>
                         </button>
                     </div>
                 </div>
+                {isSearchOpen && (
+                    <div className="message-search-bar">
+                        <i className="fa-solid fa-magnifying-glass search-bar-icon"></i>
+                        <input
+                            type="text"
+                            className="message-search-input"
+                            placeholder="Tìm kiếm tin nhắn trong chat..."
+                            value={searchQuery}
+                            autoFocus
+                            onChange={(e) => handleSearchChange(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Escape') {
+                                    toggleSearch();
+                                } else if (e.key === 'Enter' && matchedIds.length > 0) {
+                                    e.preventDefault();
+                                    if (e.shiftKey) goPrevMatch();
+                                    else goNextMatch();
+                                }
+                            }}
+                        />
+                        {searchCountText && <span className="search-match-count">{searchCountText}</span>}
+                        <button type="button" className="search-nav-btn" onClick={goPrevMatch} disabled={matchedIds.length === 0}>
+                            <i className="fa-solid fa-chevron-up"></i>
+                        </button>
+                        <button type="button" className="search-nav-btn" onClick={goNextMatch} disabled={matchedIds.length === 0}>
+                            <i className="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <button type="button" className="search-nav-btn" onClick={toggleSearch} title="Đóng">
+                            <i className="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                )}
                 <div className="message-list">
                     {messages.map((msg, idx) => {
                         const showSeparator = idx === 0 || msg.date !== messages[idx - 1].date;
@@ -150,6 +242,8 @@ export default function Conversation() {
                                 <MessageItem
                                     msg={msg}
                                     isRoom={activeUser.type === 1}
+                                    isHighlighted={activeMatchId === msg.id}
+                                    itemRef={(el) => { messageRefs.current[msg.id] = el; }}
                                 />
                             </div>
                         );
