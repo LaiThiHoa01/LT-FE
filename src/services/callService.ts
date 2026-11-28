@@ -1,4 +1,4 @@
-import { callConnected, endCall, receiveCall, startCall } from "../store/slices/callSlice";
+import { callConnected, endCall, receiveCall, startCall, toggleMute } from "../store/slices/callSlice";
 import { store } from "../store/store";
 import { sendJsonMessage } from "./websocketService";
 
@@ -10,6 +10,18 @@ let pc: RTCPeerConnection | null = null;
 let localStream: MediaStream | null = null;
 let remoteAudio: HTMLAudioElement | null = null;
 let pendingIce: RTCIceCandidateInit[] = [];
+let speakingTimer: ReturnType<typeof setInterval> | null = null;
+export function startSpeakingCheck(onSpeaking: (speaking: boolean) => void) {
+    stopSpeakingCheck();
+    speakingTimer = setInterval(() => {
+        const level = pc?.getReceivers()[0]?.getSynchronizationSources()[0]?.audioLevel ?? 0;
+        onSpeaking(level > 0.02);
+    }, 150);
+}
+export function stopSpeakingCheck() {
+    if (speakingTimer) clearInterval(speakingTimer);
+    speakingTimer = null;
+}
 export function isCallSignal(text: unknown): text is string {
     return typeof text === "string" && text.startsWith(CALL_SIGNAL_PREFIX);
 }
@@ -24,6 +36,10 @@ function sendSignal(to: string, payload: object) {
 }
 async function createPeer(peerUsername: string) {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const { isMuted } = store.getState().audio;
+    localStream.getAudioTracks().forEach((track) => {
+        track.enabled = !isMuted;
+    });
     pc = new RTCPeerConnection(RTC_CONFIG);
 
     localStream.getTracks().forEach((track) => pc!.addTrack(track, localStream!));
@@ -40,6 +56,7 @@ async function createPeer(peerUsername: string) {
     return pc;
 }
 function resetCall() {
+    stopSpeakingCheck();
     pc?.close();
     pc = null;
     localStream?.getTracks().forEach((t) => t.stop());
@@ -60,6 +77,13 @@ export function hangupCall() {
     const { peerUsername } = store.getState().audio;
     if (peerUsername) sendSignal(peerUsername, { type: "call-end" });
     resetCall();
+}
+export function toggleCallMute() {
+    store.dispatch(toggleMute());
+    const { isMuted } = store.getState().audio;
+    localStream?.getAudioTracks().forEach((track) => {
+        track.enabled = !isMuted;
+    });
 }
 export async function handleCallSignal(fromUser: string, rawMessage: string) {
     if (!isCallSignal(rawMessage)) return;
