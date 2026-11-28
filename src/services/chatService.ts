@@ -3,6 +3,7 @@ import type {ChatType, Message, RoomUserItem} from "../types/chat.ts";
 import {addMessage, addRoom, getConversationId, setMessages, setOnlineStatus, setUserlist} from "../store/slices/chatSlice.ts";
 import {store} from "../store/store.ts";
 import {isRoomLeft} from "./roomService.ts";
+import {handleCallSignal, isCallSignal} from "./callService.ts";
 
 const onlineCheckQueue: string[] = [];
 let currentChatTarget: { name: string; type: ChatType } | null = null;
@@ -187,6 +188,10 @@ export function handleChatUser(response: any ){
             const chatType: ChatType = isRoom ? 1 : 0;
             const conversationId = getConversationId(partnerName, chatType);
             if (isMe) break;
+            if (!isRoom && isCallSignal(data.mes)) {
+                void handleCallSignal(data.name, data.mes);
+                break;
+            }
             const newMsg: Message = {
                 id: String(Date.now()),
                 senderId: data.name,
@@ -234,7 +239,7 @@ export function handleChatUser(response: any ){
             }
             if (!partnerName) break;
             const conversationId = getConversationId(partnerName, 0);
-            const messages: Message[] = rawList.map(item => {
+            const messages: Message[] = rawList.filter(item => !isCallSignal(item?.mes)).map(item => {
                 let timeStr = "";
                 let dateStr = "";
                 if (item.createAt) {
