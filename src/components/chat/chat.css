@@ -237,4 +237,14 @@
 .call-log-callback:hover {
     text-decoration: underline;
 }
-
+.mess-text{
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.btn-Mark{
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 6px 10px;
+    font-size: 15px;
+}

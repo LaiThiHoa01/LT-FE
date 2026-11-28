@@ -7,6 +7,7 @@ import {addMessage, toggleInfo} from '../../store/slices/chatSlice';
 import type { Message } from '../../types/chat';
 import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
 import { initiateCall } from '../../services/callService.ts';
+import ReactMarkdown from "react-markdown";
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 function getDateLabel(dateStr: string): string {
@@ -35,11 +36,25 @@ export default function Conversation() {
     const currentUserName = activeUser?.name || "User";
     const currentUserImg = activeUser?.img ||  avatarImg;
     const messages = (activeUser ? messagesByUser[activeUser.id] : []) || [];
+    const inputRef = useRef<HTMLInputElement>(null);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
-
+    function addMark(mark: string) {
+        const input = inputRef.current;
+        if(!input||!inputText) return;
+        const start = input.selectionStart??0;
+        const end = input.selectionEnd??inputText.length;
+        if(start==end) {
+            setInputText(mark+inputText+mark);
+            return;
+        }
+        const left = inputText.slice(0,start);
+        const select = inputText.slice(start,end);
+        const right = inputText.slice(end);
+        setInputText(left+mark+select+mark+right);
+    }
     useEffect(() => {
         scrollToBottom();
     }, [messages]);
@@ -126,7 +141,9 @@ export default function Conversation() {
                                             {msg.senderId}
                                         </div>
                                     )}
-                                    <span>{msg.text}</span>
+                                    <div className="mess-text">
+                                        <ReactMarkdown>{msg.text}</ReactMarkdown>
+                                    </div>
                                     <div className="time-send"> {msg.time}{msg.status === 'failed' && <span style={{ color: '#ef4444', marginLeft: '6px' }}>(Gửi thất bại)</span>}</div>
                                 </div>
                             </div>
@@ -179,9 +196,11 @@ export default function Conversation() {
                     <div className="emojis" onClick={() => setShowPicker(!showPicker)}>
                         <i className="fa-regular fa-face-grin"></i>
                     </div>
+                    <button type="button" className="btn-Mark" onClick={()=> addMark("**")}>B</button>
+                    <button type="button" className="btn-Mark" onClick={()=> addMark("*")}>I</button>
                     <div className="reply-main">
                         <label>
-                            <input  className="form-control" type="text" placeholder="Type your message here" value={inputText} onChange={(e) => setInputText(e.target.value)}
+                            <input  ref={inputRef} className="form-control" type="text" placeholder="Type your message here" value={inputText} onChange={(e) => setInputText(e.target.value)}
                                     onKeyDown={(e) => {
                                         if (e.key === "Enter") {
                                             e.preventDefault();

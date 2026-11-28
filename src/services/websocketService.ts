@@ -49,7 +49,7 @@ export function useWebSocket() {
             // if (window.location.pathname.includes("/chat")) {
                 const username = localStorage.getItem("username");
                 const code = localStorage.getItem("RE_LOGIN_CODE");
-                if (username && code && isPass) {
+                if (username && code && !isPass) {
                     reLoginAPI(username, code);
                 // }
             }
