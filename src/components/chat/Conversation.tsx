@@ -6,6 +6,7 @@ import { useAppDispatch, useAppSelector } from '../../store/store';
 import {addMessage, toggleInfo} from '../../store/slices/chatSlice';
 import type { Message } from '../../types/chat';
 import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
+import { initiateCall } from '../../services/callService.ts';
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 function getDateLabel(dateStr: string): string {
@@ -98,6 +99,11 @@ export default function Conversation() {
                         </div>
                     </div>
                     <div className="heading-right">
+                        {activeUser.type === 0 && (
+                            <button type="button" className="info-toggle-btn" onClick={() => initiateCall(activeUser.name)}>
+                                <i className="fa-solid fa-phone"></i>
+                            </button>
+                        )}
                         <button className={`info-toggle-btn ${isInfoOpen ? "active" : ""}`} onClick={()=> dispatch(toggleInfo())}
                             title="Thông tin hội thoại">
                             <i className="fa-solid fa-circle-info"></i>
@@ -126,6 +132,42 @@ export default function Conversation() {
                             </div>
                         );
                     })}
+                    <div className="call-log-card my-call">
+                        <div className="call-log-title">Cuộc gọi</div>
+                            <div className="call-log-meta">
+                                <span className="call-log-icon-wrap">
+                                    <i className="fa-solid fa-phone call-log-phone"></i>
+                                    <i className="fa-solid fa-arrow-up call-log-arrow ok"></i>
+                                </span>
+                                <span>02:15</span>
+                            </div>
+                        <div className="call-log-divider" />
+                        <button type="button" className="call-log-callback">Gọi lại</button>
+                    </div>
+                    <div className="call-log-card other-call">
+                        <div className="call-log-title missed">Cuộc gọi nhỡ</div>
+                            <div className="call-log-meta">
+                                <span className="call-log-icon-wrap">
+                                    <i className="fa-solid fa-phone call-log-phone"></i>
+                                    <i className="fa-solid fa-arrow-down call-log-arrow missed"></i>
+                                </span>
+                                <span>Cuộc gọi thoại</span>
+                            </div>
+                        <div className="call-log-divider" />
+                        <button type="button" className="call-log-callback">Gọi lại</button>
+                    </div>
+                    <div className="call-log-card my-call">
+                        <div className="call-log-title">Đã nhỡ cuộc gọi</div>
+                            <div className="call-log-meta">
+                                <span className="call-log-icon-wrap">
+                                    <i className="fa-solid fa-phone call-log-phone"></i>
+                                    <i className="fa-solid fa-arrow-up call-log-arrow missed"></i>
+                                </span>
+                                <span>Cuộc gọi thoại</span>
+                            </div>
+                        <div className="call-log-divider" />
+                        <button type="button" className="call-log-callback">Gọi lại</button>
+                    </div>
                     <div ref={messagesEndRef} />
                 </div>
                 {showPicker && (

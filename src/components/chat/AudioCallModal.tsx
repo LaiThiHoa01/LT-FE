@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react';
+import './AudioCallModal.css';
+import defaultAvatar from '../../assets/woman_7185906.png';
+import { useAppSelector } from '../../store/store';
+import {acceptCall, hangupCall, startSpeakingCheck, stopSpeakingCheck, toggleCallMute, toggleCallSpeaker} from '../../services/callService';
+
+export default function AudioCallModal() {
+    const { status, peerUsername,isMuted, isSpeakerMuted } = useAppSelector((state) => state.audio);
+    const [isSpeaking, setIsSpeaking] = useState(false);
+    useEffect(() => {
+        if (status !== 'connected') {
+            stopSpeakingCheck();
+            setIsSpeaking(false);
+            return;
+        }
+        startSpeakingCheck(setIsSpeaking);
+        return () => {
+            stopSpeakingCheck();
+            setIsSpeaking(false);
+        };
+    }, [status]);
+    const statusText =
+        status === 'incoming' ? 'Cuộc gọi đến...' : status === 'connected' ? 'Đang trong cuộc gọi' : 'Đang gọi...';
+    return (
+        <div className="audio-call-overlay">
+            <div className="audio-call-box">
+                <p className="audio-call-title">Cuộc gọi thoại</p>
+                <div className={`audio-call-avatar ${isSpeaking && !isMuted ? 'speaking' : ''}`}>
+                    <img src={defaultAvatar} alt={peerUsername || 'Người dùng'} />
+                </div>
+                <h3 className="audio-call-name">{peerUsername || 'Người dùng'}</h3>
+                <p className="audio-call-status">{statusText}</p>
+                <div className="audio-call-actions">
+                    {status === 'incoming' ? (
+                        <>
+                            <button type="button" className="audio-call-btn accept" onClick={() => void acceptCall()} >
+                                <i className="fa-solid fa-phone"></i>
+                            </button>
+                            <button type="button" className="audio-call-btn hangup" onClick={hangupCall}>
+                                <i className="fa-solid fa-phone-slash"></i>
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <button type="button" className={`audio-call-btn ${isMuted ? 'active' : ''}`} onClick={toggleCallMute}>
+                                <i className={`fa-solid ${isMuted ? 'fa-microphone-slash' : 'fa-microphone'}`}></i>
+                            </button>
+                            <button type="button" className={`audio-call-btn ${isSpeakerMuted ? 'active' : ''}`} onClick={toggleCallSpeaker}>
+                                <i className={`fa-solid ${isSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'}`}></i>
+                            </button>
+                            <button type="button" className="audio-call-btn hangup" onClick={hangupCall} title="Kết thúc cuộc gọi">
+                                <i className="fa-solid fa-phone-slash"></i>
+                            </button>
+                        </>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
