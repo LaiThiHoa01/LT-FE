@@ -1,12 +1,15 @@
 import './chat.css'
 import avatarImg from '../../assets/woman_7185906.png'
-import { useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { useAppDispatch, useAppSelector } from '../../store/store';
 import {addMessage, toggleInfo} from '../../store/slices/chatSlice';
 import type { Message } from '../../types/chat';
 import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
 import { initiateCall } from '../../services/callService.ts';
+import { uploadMedia } from '../../services/mediaService.ts';
+import { encodeMessage } from '../../utils/messageFormat.ts';
+import MessageItem from './MessageItem.tsx';
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 function getDateLabel(dateStr: string): string {
@@ -25,7 +28,9 @@ export default function Conversation() {
     const dispatch = useAppDispatch();
     const [showPicker, setShowPicker] = useState(false);
     const [inputText, setInputText] = useState("");
+    const [isUploading, setIsUploading] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const activeConversationId = useAppSelector((state) => state.chat.activeConversationId);
     const users = useAppSelector((state) => state.chat.users);
@@ -50,27 +55,49 @@ export default function Conversation() {
         }
     }, [activeUser?.id]);
 
+    const dispatchAndSend = (rawText: string): boolean => {
+        if(!rawText || !activeUser) return false;
+        const isSent = sendChatMessage(activeUser.name, rawText, activeUser.type === 1 ? "room" : "people");
+        const myUsername = localStorage.getItem("username") || "me";
+        const newMessage: Message = {
+            id: crypto.randomUUID(),
+            senderId: myUsername,
+            text: rawText,
+            time: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
+            date: new Date().toISOString().slice(0, 10),
+            isMe: true,
+            status: isSent ? 'sent' : 'failed'
+        };
+        dispatch(addMessage({
+            conversationId: activeUser.id,
+            message: newMessage
+        }));
+        return isSent;
+    };
+
     const sendMessage = () => {
         const text = inputText.trim();
-        if(text && activeUser){
-            const isSent = sendChatMessage(activeUser.name, text, activeUser.type === 1 ? "room" : "people");
-            const myUsername = localStorage.getItem("username") || "me";
-            const newMessage: Message = {
-                id: crypto.randomUUID(),
-                senderId: myUsername,
-                text: text,
-                time: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-                date: new Date().toISOString().slice(0, 10),
-                isMe: true,
-                status: isSent ? 'sent' : 'failed'
-            };
-            dispatch(addMessage({
-                conversationId: activeUser.id,
-                message: newMessage
-            }));
-            if (isSent) setInputText("");
+        if (text && dispatchAndSend(text)) {
+            setInputText("");
+            setShowPicker(false);
         }
-    }
+    };
+
+    const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file || !activeUser) return;
+
+        setIsUploading(true);
+        try {
+            const media = await uploadMedia(file);
+            dispatchAndSend(encodeMessage({ t: media.type, url: media.url }));
+        } catch (error) {
+            window.alert(error instanceof Error ? error.message : 'Tải tệp thất bại');
+        } finally {
+            setIsUploading(false);
+        }
+    };
 
     const sendEmoji = (emoji: any) => {
         setInputText(prev => prev + emoji.emoji);
@@ -120,15 +147,10 @@ export default function Conversation() {
                                         <span>{getDateLabel(msg.date || '')}</span>
                                     </div>
                                 )}
-                                <div className={msg.isMe ? "message my-message" : "message-receive other-message"}>
-                                    {!msg.isMe && activeUser?.type === 1 && (
-                                        <div style={{ fontSize: '11px', fontWeight: 600, color: '#0068ff', marginBottom: '2px' }}>
-                                            {msg.senderId}
-                                        </div>
-                                    )}
-                                    <span>{msg.text}</span>
-                                    <div className="time-send"> {msg.time}{msg.status === 'failed' && <span style={{ color: '#ef4444', marginLeft: '6px' }}>(Gửi thất bại)</span>}</div>
-                                </div>
+                                <MessageItem
+                                    msg={msg}
+                                    isRoom={activeUser.type === 1}
+                                />
                             </div>
                         );
                     })}
@@ -179,6 +201,22 @@ export default function Conversation() {
                     <div className="emojis" onClick={() => setShowPicker(!showPicker)}>
                         <i className="fa-regular fa-face-grin"></i>
                     </div>
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*,video/*"
+                        hidden
+                        onChange={handleFileChange}
+                    />
+                    <button
+                        type="button"
+                        className="media-upload-btn"
+                        title={isUploading ? 'Đang tải lên...' : 'Gửi ảnh hoặc video'}
+                        disabled={isUploading}
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <i className={isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-photo-film'}></i>
+                    </button>
                     <div className="reply-main">
                         <label>
                             <input  className="form-control" type="text" placeholder="Type your message here" value={inputText} onChange={(e) => setInputText(e.target.value)}
