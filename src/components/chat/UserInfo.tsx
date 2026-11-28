@@ -3,14 +3,19 @@ import defaultAvatar from "../../assets/woman_7185906.png";
 import {useAppDispatch, useAppSelector} from "../../store/store.ts";
 import {closeInfo} from "../../store/slices/chatSlice.ts";
 import {sendOutRoom} from "../../services/roomService.ts";
+import {parseMessage} from "../../utils/messageFormat.ts";
 
 export default function UserInfo() {
     const dispatch = useAppDispatch();
     const activeTarget = useAppSelector((state) => state.chat.activeTarget);
+    const messagesByUser = useAppSelector((state) => state.chat.messagesByUser);
 
     const userName = activeTarget?.name || "User";
     const userImg = activeTarget?.img || defaultAvatar;
     const isRoom = activeTarget?.type === 1;
+    const mediaImages = (activeTarget ? messagesByUser[activeTarget.id] || [] : [])
+        .map((msg) => parseMessage(msg.text))
+        .filter((payload): payload is { t: 'img'; url: string } => payload?.t === 'img');
     const handleLeaveRoom = () => {
         if (!activeTarget) return;
         const confirmLeave = window.confirm(`Bạn có chắc muốn rời nhóm "${activeTarget.name}" không?`);
@@ -62,12 +67,22 @@ export default function UserInfo() {
                 <div className="panel-section">
                     <div className="section-title">
                         <span>Hình ảnh / Media</span>
-                        <span className="count">0 ảnh</span>
+                        <span className="count">{mediaImages.length} ảnh</span>
                     </div>
-                    <div className="empty-state">
-                        <i className="fa-regular fa-image"></i>
-                        <span>Chưa có hình ảnh nào</span>
-                    </div>
+                    {mediaImages.length > 0 ? (
+                        <div className="media-grid">
+                            {mediaImages.map((item, idx) => (
+                                <a key={`${item.url}-${idx}`} href={item.url} target="_blank" rel="noreferrer">
+                                    <img src={item.url} alt={`Media ${idx + 1}`} loading="lazy" />
+                                </a>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="empty-state">
+                            <i className="fa-regular fa-image"></i>
+                            <span>Chưa có hình ảnh nào</span>
+                        </div>
+                    )}
                 </div>
                 <div className="panel-section">
                     <div className="section-title">

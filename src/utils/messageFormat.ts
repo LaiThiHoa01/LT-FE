@@ -1,0 +1,58 @@
+const PREFIX = '__chat__:';
+
+export type ChatPayload =
+    | { t: 'img'; url: string }
+    | { t: 'video'; url: string }
+    | { t: 'rich'; html: string }
+    | { t: 'reply'; toId: string; toUser: string; quote: string; text: string }
+    | { t: 'recall'; targetId: string };
+
+export function encodeMessage(payload: ChatPayload): string {
+    return `${PREFIX}${JSON.stringify(payload)}`;
+}
+
+export function parseMessage(raw?: string): ChatPayload | null {
+    if (!raw || !raw.startsWith(PREFIX)) return null;
+    try {
+        const parsed = JSON.parse(raw.slice(PREFIX.length));
+        if (parsed && typeof parsed === 'object' && typeof parsed.t === 'string') {
+            return parsed as ChatPayload;
+        }
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+function stripHtml(text: string): string {
+    return text.replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function getPreviewText(raw?: string): string {
+    if (!raw) return '';
+    const payload = parseMessage(raw);
+    if (!payload) return stripHtml(raw);
+    switch (payload.t) {
+        case 'img':
+            return '[Hình ảnh]';
+        case 'video':
+            return '[Video]';
+        case 'rich':
+            return stripHtml(payload.html);
+        case 'reply':
+            return stripHtml(payload.text);
+        case 'recall':
+            return 'Tin nhắn đã được thu hồi';
+        default:
+            return '';
+    }
+}
+
+export function getSearchableText(raw?: string): string {
+    if (!raw) return '';
+    const payload = parseMessage(raw);
+    if (!payload) return stripHtml(raw);
+    if (payload.t === 'rich') return stripHtml(payload.html);
+    if (payload.t === 'reply') return stripHtml(payload.text);
+    return '';
+}
