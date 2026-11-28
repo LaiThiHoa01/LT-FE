@@ -105,3 +105,19 @@
     margin-left: 6px;
     flex-shrink: 0;
 }
+.card-last-msg > p {
+    display: inline;
+    margin: 0;
+}
+
+.card-last-msg blockquote {
+    display: inline;
+    margin: 0;
+    padding-left: 5px;
+    border-left: 2px solid #8899a6;
+}
+
+.card-last-msg blockquote p {
+    display: inline;
+    margin: 0;
+}

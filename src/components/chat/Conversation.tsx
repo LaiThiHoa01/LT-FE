@@ -37,6 +37,7 @@ export default function Conversation() {
     const currentUserImg = activeUser?.img ||  avatarImg;
     const messages = (activeUser ? messagesByUser[activeUser.id] : []) || [];
     const inputRef = useRef<HTMLInputElement>(null);
+    const [reply, setReply] = useState<Message|null>(null);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -68,12 +69,13 @@ export default function Conversation() {
     const sendMessage = () => {
         const text = inputText.trim();
         if(text && activeUser){
-            const isSent = sendChatMessage(activeUser.name, text, activeUser.type === 1 ? "room" : "people");
+            const message = reply? `> ${reply.text} \n\n ${text}` : text;
+            const isSent = sendChatMessage(activeUser.name, message, activeUser.type === 1 ? "room" : "people");
             const myUsername = localStorage.getItem("username") || "me";
             const newMessage: Message = {
                 id: crypto.randomUUID(),
                 senderId: myUsername,
-                text: text,
+                text: message,
                 time: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
                 date: new Date().toISOString().slice(0, 10),
                 isMe: true,
@@ -83,7 +85,10 @@ export default function Conversation() {
                 conversationId: activeUser.id,
                 message: newMessage
             }));
-            if (isSent) setInputText("");
+            if (isSent) {
+                setInputText("");
+                setReply(null);
+            };
         }
     }
 
@@ -144,6 +149,7 @@ export default function Conversation() {
                                     <div className="mess-text">
                                         <ReactMarkdown>{msg.text}</ReactMarkdown>
                                     </div>
+                                    <button type="button" className="reply-btn" title="Trả lời" aria-label="Trả lời tin nhắn" onClick={()=> setReply(msg)}><i className="fa-solid fa-quote-left" aria-hidden="true"></i></button>
                                     <div className="time-send"> {msg.time}{msg.status === 'failed' && <span style={{ color: '#ef4444', marginLeft: '6px' }}>(Gửi thất bại)</span>}</div>
                                 </div>
                             </div>
@@ -192,12 +198,20 @@ export default function Conversation() {
                         <EmojiPicker width={300} height={350} onEmojiClick={sendEmoji} />
                     </div>
                 )}
+                <div className="reply-area">
+                    {reply&&(
+                            <div className="reply-banner">
+                                <span>Đang trả lời <strong>{reply.senderId}</strong></span>
+                                <button type="button" onClick={()=> setReply(null)} aria-label="Huy tra loi">X</button>
+                            </div>
+                        )
+                    }
                 <div className="reply">
                     <div className="emojis" onClick={() => setShowPicker(!showPicker)}>
                         <i className="fa-regular fa-face-grin"></i>
                     </div>
-                    <button type="button" className="btn-Mark" onClick={()=> addMark("**")}>B</button>
-                    <button type="button" className="btn-Mark" onClick={()=> addMark("*")}>I</button>
+                    <button type="button" className="btn-Mark" onClick={()=> addMark("**")}><strong>B</strong></button>
+                    <button type="button" className="btn-Mark" onClick={()=> addMark("*")}><strong>I</strong></button>
                     <div className="reply-main">
                         <label>
                             <input  ref={inputRef} className="form-control" type="text" placeholder="Type your message here" value={inputText} onChange={(e) => setInputText(e.target.value)}
@@ -212,6 +226,7 @@ export default function Conversation() {
                     <div className="reply-send" onClick={sendMessage}>
                         <i className="fa-regular fa-paper-plane"></i>
                     </div>
+                </div>
                 </div>
             </div>
         </>
