@@ -1,5 +1,6 @@
 import "./User.css"
 import type { UserItem } from "../../types/chat";
+import { getPreviewText } from "../../utils/messageFormat";
 
 export default function User({user, isSelected}: { user: UserItem; isSelected?: boolean }) {
     const formatTime = (timeString?: string) => {
@@ -48,7 +49,7 @@ export default function User({user, isSelected}: { user: UserItem; isSelected?: 
 
                     <div className="card-row-bottom">
                     <span className={`card-last-msg ${user.unreadCount > 0 ? "unread" : ""}`}>
-                        {user.lastMessage}
+                        {getPreviewText(user.lastMessage)}
                     </span>
                         {user.unreadCount > 0 && (
                             <span className="card-unread-badge">{user.unreadCount}</span>
