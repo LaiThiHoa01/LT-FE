@@ -1,6 +1,7 @@
 import "./User.css"
 import type { UserItem } from "../../types/chat";
-import ReactMarkdown from "react-markdown";
+import { getPreviewText } from "../../utils/messageFormat";
+// import ReactMarkdown from "react-markdown";
 
 export default function User({user, isSelected}: { user: UserItem; isSelected?: boolean }) {
     const formatTime = (timeString?: string) => {
@@ -49,7 +50,8 @@ export default function User({user, isSelected}: { user: UserItem; isSelected?: 
 
                     <div className="card-row-bottom">
                     <span className={`card-last-msg ${user.unreadCount > 0 ? "unread" : ""}`}>
-                        <ReactMarkdown>{user.lastMessage}</ReactMarkdown>
+                        {getPreviewText(user.lastMessage)}
+                        {/*<ReactMarkdown>{user.lastMessage}</ReactMarkdown>*/}
                     </span>
                         {user.unreadCount > 0 && (
                             <span className="card-unread-badge">{user.unreadCount}</span>

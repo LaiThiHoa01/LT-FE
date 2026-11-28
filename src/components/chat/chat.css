@@ -238,6 +238,117 @@
 .call-log-callback:hover {
     text-decoration: underline;
 }
+.sender-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: #0068ff;
+    margin-bottom: 2px;
+}
+.msg-failed {
+    color: #ef4444;
+    margin-left: 6px;
+}
+.chat-media-link {
+    display: block;
+}
+.chat-media-img {
+    display: block;
+    max-width: 220px;
+    max-height: 240px;
+    border-radius: 6px;
+    object-fit: cover;
+    cursor: pointer;
+}
+.chat-media-video {
+    display: block;
+    max-width: 240px;
+    max-height: 220px;
+    border-radius: 6px;
+    background-color: #000000;
+}
+.media-upload-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #4b5563;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    margin-right: 6px;
+}
+.media-upload-btn:hover:not(:disabled) {
+    background-color: #f0f2f5;
+    color: #0068ff;
+}
+.media-upload-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+.reply-main {
+    flex: 1;
+    padding-right: 10px;
+}
+.reply-main .form-control {
+    width: 100%;
+}
+.reply-send {
+    padding: 0 16px 0 6px;
+}
+.message-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background-color: #ffffff;
+    border-bottom: 1px solid rgb(217 217 217);
+}
+.search-bar-icon {
+    color: #7589a3;
+    font-size: 13px;
+}
+.message-search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 13px;
+    color: #111111;
+    background: transparent;
+}
+.search-match-count {
+    font-size: 12px;
+    color: #6b7280;
+    white-space: nowrap;
+}
+.search-nav-btn {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #4b5563;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+.search-nav-btn:hover:not(:disabled) {
+    background-color: #f0f2f5;
+    color: #0068ff;
+}
+.search-nav-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.message-highlight {
+    border-color: #f59e0b;
+    background-color: #fef3c7;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+}
 .mess-text{
     margin: 0;
     overflow-wrap: anywhere;
@@ -316,5 +427,17 @@
 }
 
 .mess-text blockquote p {
+    margin: 0;
+}
+.reply-quote {
+    margin: 4px 0 6px;
+    padding: 3px 8px;
+    border-left: 3px solid #8a94a6;
+    border-radius: 3px;
+    background: rgb(0 0 0 / 5%);
+    color: #52627a;
+}
+
+.reply-quote p {
     margin: 0;
 }
