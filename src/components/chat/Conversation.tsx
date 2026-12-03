@@ -244,46 +244,11 @@ export default function Conversation() {
                                     isRoom={activeUser.type === 1}
                                     isHighlighted={activeMatchId === msg.id}
                                     itemRef={(el) => { messageRefs.current[msg.id] = el; }}
+                                    onCallback={activeUser.type === 0 ? () => initiateCall(activeUser.name) : undefined}
                                 />
                             </div>
                         );
                     })}
-                    <div className="call-log-card my-call">
-                        <div className="call-log-title">Cuộc gọi</div>
-                            <div className="call-log-meta">
-                                <span className="call-log-icon-wrap">
-                                    <i className="fa-solid fa-phone call-log-phone"></i>
-                                    <i className="fa-solid fa-arrow-up call-log-arrow ok"></i>
-                                </span>
-                                <span>02:15</span>
-                            </div>
-                        <div className="call-log-divider" />
-                        <button type="button" className="call-log-callback">Gọi lại</button>
-                    </div>
-                    <div className="call-log-card other-call">
-                        <div className="call-log-title missed">Cuộc gọi nhỡ</div>
-                            <div className="call-log-meta">
-                                <span className="call-log-icon-wrap">
-                                    <i className="fa-solid fa-phone call-log-phone"></i>
-                                    <i className="fa-solid fa-arrow-down call-log-arrow missed"></i>
-                                </span>
-                                <span>Cuộc gọi thoại</span>
-                            </div>
-                        <div className="call-log-divider" />
-                        <button type="button" className="call-log-callback">Gọi lại</button>
-                    </div>
-                    <div className="call-log-card my-call">
-                        <div className="call-log-title">Đã nhỡ cuộc gọi</div>
-                            <div className="call-log-meta">
-                                <span className="call-log-icon-wrap">
-                                    <i className="fa-solid fa-phone call-log-phone"></i>
-                                    <i className="fa-solid fa-arrow-up call-log-arrow missed"></i>
-                                </span>
-                                <span>Cuộc gọi thoại</span>
-                            </div>
-                        <div className="call-log-divider" />
-                        <button type="button" className="call-log-callback">Gọi lại</button>
-                    </div>
                     <div ref={messagesEndRef} />
                 </div>
                 {showPicker && (

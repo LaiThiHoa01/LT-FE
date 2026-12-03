@@ -6,10 +6,33 @@ interface MessageItemProps {
     isRoom: boolean;
     isHighlighted?: boolean;
     itemRef?: (el: HTMLDivElement | null) => void;
+    onCallback?: () => void;
 }
 
-export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef }: MessageItemProps) {
+export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onCallback }: MessageItemProps) {
     const payload = parseMessage(msg.text);
+    if (payload?.t === 'call') {
+        const isMissed = payload.status === 'missed';
+        const title = isMissed
+            ? (msg.isMe ? 'Đã nhỡ cuộc gọi' : 'Cuộc gọi nhỡ')
+            : 'Cuộc gọi';
+        const metaText = !isMissed && payload.duration ? payload.duration : 'Cuộc gọi thoại';
+
+        return (
+            <div ref={itemRef} className={`call-log-card ${msg.isMe ? 'my-call' : 'other-call'}${isHighlighted ? ' message-highlight' : ''}`}>
+                <div className={`call-log-title ${isMissed && !msg.isMe ? 'missed' : ''}`}>{title}</div>
+                <div className="call-log-meta">
+                    <span className="call-log-icon-wrap">
+                        <i className="fa-solid fa-phone call-log-phone"></i>
+                        <i className={`fa-solid ${msg.isMe ? 'fa-arrow-up' : 'fa-arrow-down'} call-log-arrow ${isMissed ? 'missed' : 'ok'}`}></i>
+                    </span>
+                    <span>{metaText}</span>
+                </div>
+                <div className="call-log-divider" />
+                <button type="button" className="call-log-callback" onClick={onCallback}>Gọi lại</button>
+            </div>
+        );
+    }
     const bubbleClass = `${msg.isMe ? 'message my-message' : 'message-receive other-message'}${isHighlighted ? ' message-highlight' : ''}`;
 
     return (

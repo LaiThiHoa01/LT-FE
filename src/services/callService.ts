@@ -1,5 +1,7 @@
 import { callConnected, endCall, receiveCall, startCall, toggleMute, toggleSpeakerMute } from "../store/slices/callSlice";
+import { addMessage, getConversationId } from "../store/slices/chatSlice";
 import { store } from "../store/store";
+import { encodeMessage } from "../utils/messageFormat";
 import { sendJsonMessage } from "./websocketService";
 
 export const CALL_SIGNAL_PREFIX = "[CALL_SIGNAL]";
@@ -10,6 +12,7 @@ let pc: RTCPeerConnection | null = null;
 let localStream: MediaStream | null = null;
 let remoteAudio: HTMLAudioElement | null = null;
 let pendingIce: RTCIceCandidateInit[] = [];
+let isCaller = false;
 let speakingTimer: ReturnType<typeof setInterval> | null = null;
 export function startSpeakingCheck(onSpeaking: (speaking: boolean) => void) {
     stopSpeakingCheck();
@@ -56,7 +59,43 @@ async function createPeer(peerUsername: string) {
     };
     return pc;
 }
+export function formatCallDuration(seconds: number): string {
+    const mins = Math.floor(seconds / 60).toString().padStart(2, "0");
+    const secs = (seconds % 60).toString().padStart(2, "0");
+    return `${mins}:${secs}`;
+}
+function saveCallLog() {
+    const { status, peerUsername, callStartedAt } = store.getState().audio;
+    if (!isCaller || !peerUsername) return;
+    const duration = status === "connected" && callStartedAt
+        ? formatCallDuration(Math.max(0, Math.floor((Date.now() - callStartedAt) / 1000)))
+        : undefined;
+    const text = encodeMessage(duration ? { t: "call", status: "connected", duration } : { t: "call", status: "missed" });
+    sendJsonMessage({
+        action: "onchat",
+        data: {
+            event: "SEND_CHAT",
+            data: {
+                type: "people",
+                to: peerUsername,
+                mes: text
+            }
+        }
+    });
+    store.dispatch(addMessage({
+        conversationId: getConversationId(peerUsername, 0),
+        message: {
+            id: crypto.randomUUID(),
+            senderId: localStorage.getItem("username") || "me",
+            text,
+            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            date: new Date().toISOString().slice(0, 10),
+            isMe: true,
+        },
+    }));
+}
 function resetCall() {
+    saveCallLog();
     stopSpeakingCheck();
     pc?.close();
     pc = null;
@@ -67,9 +106,11 @@ function resetCall() {
         remoteAudio.muted = false;
     }
     pendingIce = [];
+    isCaller = false;
     store.dispatch(endCall());
 }
 export function initiateCall(peerUsername: string) {
+    isCaller = true;
     sendSignal(peerUsername, { type: "call-request" });
     store.dispatch(startCall(peerUsername));
 }

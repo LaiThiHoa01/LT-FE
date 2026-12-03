@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react';
 import './AudioCallModal.css';
 import defaultAvatar from '../../assets/woman_7185906.png';
 import { useAppSelector } from '../../store/store';
-import {acceptCall, hangupCall, startSpeakingCheck, stopSpeakingCheck, toggleCallMute, toggleCallSpeaker} from '../../services/callService';
+import {acceptCall, formatCallDuration, hangupCall, startSpeakingCheck, stopSpeakingCheck, toggleCallMute, toggleCallSpeaker} from '../../services/callService';
 
 export default function AudioCallModal() {
-    const { status, peerUsername,isMuted, isSpeakerMuted } = useAppSelector((state) => state.audio);
+    const { status, peerUsername,isMuted, isSpeakerMuted, callStartedAt } = useAppSelector((state) => state.audio);
     const [isSpeaking, setIsSpeaking] = useState(false);
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (status !== 'connected' || !callStartedAt) return;
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, [status, callStartedAt]);
     useEffect(() => {
         if (status !== 'connected') {
             stopSpeakingCheck();
@@ -19,8 +25,11 @@ export default function AudioCallModal() {
             setIsSpeaking(false);
         };
     }, [status]);
+    const connectedDuration = callStartedAt
+        ? formatCallDuration(Math.max(0, Math.floor((now - callStartedAt) / 1000)))
+        : '00:00';
     const statusText =
-        status === 'incoming' ? 'Cuộc gọi đến...' : status === 'connected' ? 'Đang trong cuộc gọi' : 'Đang gọi...';
+        status === 'incoming' ? 'Cuộc gọi đến...' : status === 'connected' ? connectedDuration : 'Đang gọi...';
     return (
         <div className="audio-call-overlay">
             <div className="audio-call-box">
