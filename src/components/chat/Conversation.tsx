@@ -234,7 +234,7 @@ export default function Conversation() {
                             </button>
                         )}
                         {activeUser.type === 0 && (
-                            <button type="button" className="info-toggle-btn">
+                            <button type="button" className="info-toggle-btn" onClick={() => initiateCall(activeUser.name, true)}>
                                 <i className="fa-solid fa-video"></i>
                             </button>
                         )}

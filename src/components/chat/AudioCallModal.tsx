@@ -1,15 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './AudioCallModal.css';
 import defaultAvatar from '../../assets/woman_7185906.png';
 import { useAppSelector } from '../../store/store';
-import {acceptCall, formatCallDuration, hangupCall, startSpeakingCheck, stopSpeakingCheck, toggleCallMute, toggleCallSpeaker} from '../../services/callService';
+import {acceptCall, formatCallDuration, hangupCall, startSpeakingCheck, stopSpeakingCheck, subscribeCallStreams, toggleCallCamera, toggleCallMute, toggleCallSpeaker} from '../../services/callService';
 
 export default function AudioCallModal() {
-    const { status, peerUsername,isMuted, isSpeakerMuted, callStartedAt } = useAppSelector((state) => state.audio);
+    const { status, peerUsername,isMuted, isSpeakerMuted, isVideoCall, isCameraOff, callStartedAt } = useAppSelector((state) => state.audio);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [now, setNow] = useState(() => Date.now());
-    const isVideoCall = false as boolean;
-    const isCameraOff = false as boolean;
+    const [streams, setStreams] = useState<{ local: MediaStream | null; remote: MediaStream | null }>({ local: null, remote: null });
+    const localVideoRef = useRef<HTMLVideoElement>(null);
+    const remoteVideoRef = useRef<HTMLVideoElement>(null);
+    useEffect(() => {
+        subscribeCallStreams(setStreams);
+        return () => subscribeCallStreams(null);
+    }, []);
+    useEffect(() => {
+        if (remoteVideoRef.current) {
+            remoteVideoRef.current.srcObject = streams.remote;
+            remoteVideoRef.current.muted = isSpeakerMuted;
+            if (streams.remote) void remoteVideoRef.current.play().catch(() => { });
+        }
+    }, [streams.remote, isSpeakerMuted, isVideoCall]);
+    useEffect(() => {
+        if (localVideoRef.current) localVideoRef.current.srcObject = streams.local;
+    }, [streams.local, isVideoCall]);
     useEffect(() => {
         if (status !== 'connected' || !callStartedAt) return;
         const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -38,7 +53,8 @@ export default function AudioCallModal() {
                 <p className="audio-call-title">{isVideoCall ? 'Cuộc gọi video' : 'Cuộc gọi thoại'}</p>
                 {isVideoCall && (
                     <div className="video-call-stage">
-                        <video className="remote-video" autoPlay playsInline />
+                        <video ref={remoteVideoRef} className="remote-video" autoPlay playsInline />
+                        {!streams.remote && (
                         <div className="video-call-placeholder">
                             <div className={`audio-call-avatar ${isSpeaking && !isMuted ? 'speaking' : ''}`}>
                                 <img src={defaultAvatar} alt={peerUsername || 'Người dùng'} />
@@ -46,7 +62,14 @@ export default function AudioCallModal() {
                             <h3 className="audio-call-name">{peerUsername || 'Người dùng'}</h3>
                             <p className="audio-call-status">{statusText}</p>
                         </div>
-                        <video className={`local-video ${isCameraOff ? 'cam-off' : ''}`} autoPlay playsInline muted />
+                        )}
+                        {streams.remote && (
+                            <div className="video-call-topbar">
+                                <span>{peerUsername || 'Người dùng'}</span>
+                                <span>{statusText}</span>
+                            </div>
+                        )}
+                        {streams.local && <video ref={localVideoRef} className={`local-video ${isCameraOff ? 'cam-off' : ''}`} autoPlay playsInline muted />}
                     </div>
                 )}
                 <div className={`audio-call-avatar ${isSpeaking && !isMuted ? 'speaking' : ''}`}>
@@ -70,7 +93,7 @@ export default function AudioCallModal() {
                                 <i className={`fa-solid ${isMuted ? 'fa-microphone-slash' : 'fa-microphone'}`}></i>
                             </button>
                             {isVideoCall && (
-                                <button type="button" className={`audio-call-btn ${isCameraOff ? 'active' : ''}`}>
+                                <button type="button" className={`audio-call-btn ${isCameraOff ? 'active' : ''}`} onClick={toggleCallCamera}>
                                     <i className={`fa-solid ${isCameraOff ? 'fa-video-slash' : 'fa-video'}`}></i>
                                 </button>
                             )}
