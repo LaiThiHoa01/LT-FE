@@ -105,3 +105,66 @@
         box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
     }
 }
+.audio-call-box.video-mode {
+    width: 640px;
+    max-width: 94vw;
+    padding: 20px;
+}
+.audio-call-box.video-mode > .audio-call-avatar,
+.audio-call-box.video-mode > .audio-call-name,
+.audio-call-box.video-mode > .audio-call-status {
+    display: none;
+}
+.video-call-stage {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: #0f172a;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 18px;
+}
+.remote-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.video-call-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.85);
+}
+.video-call-placeholder .audio-call-status {
+    margin-bottom: 0;
+}
+.video-call-topbar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+}
+.local-video {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 140px;
+    height: 100px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 2px solid #ffffff;
+    transform: scaleX(-1);
+}
+.local-video.cam-off {
+    opacity: 0.25;
+}

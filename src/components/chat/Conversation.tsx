@@ -233,6 +233,11 @@ export default function Conversation() {
                                 <i className="fa-solid fa-phone"></i>
                             </button>
                         )}
+                        {activeUser.type === 0 && (
+                            <button type="button" className="info-toggle-btn">
+                                <i className="fa-solid fa-video"></i>
+                            </button>
+                        )}
                         <button
                             type="button"
                             className={`info-toggle-btn ${isSearchOpen ? "active" : ""}`}

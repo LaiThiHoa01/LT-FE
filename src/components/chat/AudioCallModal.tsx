@@ -8,6 +8,8 @@ export default function AudioCallModal() {
     const { status, peerUsername,isMuted, isSpeakerMuted, callStartedAt } = useAppSelector((state) => state.audio);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [now, setNow] = useState(() => Date.now());
+    const isVideoCall = false as boolean;
+    const isCameraOff = false as boolean;
     useEffect(() => {
         if (status !== 'connected' || !callStartedAt) return;
         const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -29,11 +31,24 @@ export default function AudioCallModal() {
         ? formatCallDuration(Math.max(0, Math.floor((now - callStartedAt) / 1000)))
         : '00:00';
     const statusText =
-        status === 'incoming' ? 'Cuộc gọi đến...' : status === 'connected' ? connectedDuration : 'Đang gọi...';
+        status === 'incoming' ? (isVideoCall ? 'Cuộc gọi video đến...' : 'Cuộc gọi đến...') : status === 'connected' ? connectedDuration : (isVideoCall ? 'Đang gọi video...' : 'Đang gọi...');
     return (
         <div className="audio-call-overlay">
-            <div className="audio-call-box">
-                <p className="audio-call-title">Cuộc gọi thoại</p>
+            <div className={`audio-call-box ${isVideoCall ? 'video-mode' : ''}`}>
+                <p className="audio-call-title">{isVideoCall ? 'Cuộc gọi video' : 'Cuộc gọi thoại'}</p>
+                {isVideoCall && (
+                    <div className="video-call-stage">
+                        <video className="remote-video" autoPlay playsInline />
+                        <div className="video-call-placeholder">
+                            <div className={`audio-call-avatar ${isSpeaking && !isMuted ? 'speaking' : ''}`}>
+                                <img src={defaultAvatar} alt={peerUsername || 'Người dùng'} />
+                            </div>
+                            <h3 className="audio-call-name">{peerUsername || 'Người dùng'}</h3>
+                            <p className="audio-call-status">{statusText}</p>
+                        </div>
+                        <video className={`local-video ${isCameraOff ? 'cam-off' : ''}`} autoPlay playsInline muted />
+                    </div>
+                )}
                 <div className={`audio-call-avatar ${isSpeaking && !isMuted ? 'speaking' : ''}`}>
                     <img src={defaultAvatar} alt={peerUsername || 'Người dùng'} />
                 </div>
@@ -43,7 +58,7 @@ export default function AudioCallModal() {
                     {status === 'incoming' ? (
                         <>
                             <button type="button" className="audio-call-btn accept" onClick={() => void acceptCall()} >
-                                <i className="fa-solid fa-phone"></i>
+                                <i className={`fa-solid ${isVideoCall ? 'fa-video' : 'fa-phone'}`}></i>
                             </button>
                             <button type="button" className="audio-call-btn hangup" onClick={hangupCall}>
                                 <i className="fa-solid fa-phone-slash"></i>
@@ -54,6 +69,11 @@ export default function AudioCallModal() {
                             <button type="button" className={`audio-call-btn ${isMuted ? 'active' : ''}`} onClick={toggleCallMute}>
                                 <i className={`fa-solid ${isMuted ? 'fa-microphone-slash' : 'fa-microphone'}`}></i>
                             </button>
+                            {isVideoCall && (
+                                <button type="button" className={`audio-call-btn ${isCameraOff ? 'active' : ''}`}>
+                                    <i className={`fa-solid ${isCameraOff ? 'fa-video-slash' : 'fa-video'}`}></i>
+                                </button>
+                            )}
                             <button type="button" className={`audio-call-btn ${isSpeakerMuted ? 'active' : ''}`} onClick={toggleCallSpeaker}>
                                 <i className={`fa-solid ${isSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'}`}></i>
                             </button>
