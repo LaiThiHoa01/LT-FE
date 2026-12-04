@@ -10,6 +10,7 @@ import { initiateCall } from '../../services/callService.ts';
 import { uploadMedia } from '../../services/mediaService.ts';
 import {encodeMessage, getPreviewText, getSearchableText} from '../../utils/messageFormat.ts';
 import MessageItem from './MessageItem.tsx';
+import {saveIDDelete} from "../../utils/deleteMes.ts";
 // import * as repl from "node:repl";
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -128,6 +129,11 @@ export default function Conversation() {
 
     const handleDelete = (message: Message) => {
         if(!activeUser) return;
+        const username = localStorage.getItem("username");
+        if(!username) return;
+        const confirm = window.confirm("Tin nhắn này chỉ xóa ở phía bạn. Bạn có muốn tiếp tục ?")
+        if(!confirm) return;
+        saveIDDelete(username, activeUser.id, message.id);
         dispatch(deleMessage({
             conversationID : activeUser.id,
             messageID: message.id,
