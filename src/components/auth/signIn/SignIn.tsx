@@ -3,7 +3,7 @@ import "../Auth.css"
 import { useNavigate } from "react-router";
 import {type FormEvent, useEffect, useRef, useState} from "react";
 import {loginAPI} from "../../../services/authService.ts";
-import {listenLogin} from "../../../services/websocketService.ts";
+import {listenLogin, setPass} from "../../../services/websocketService.ts";
 import {useAppDispatch} from "../../../store/store.ts";
 import {setAuth} from "../../../store/slices/authSlice.ts";
 export default function SignIn(){
@@ -34,6 +34,7 @@ export default function SignIn(){
                 navigate("/chat");
             } else {
                 setLoginError(res.mes ?? "Dang nhap that bai");
+                sendUser.current="";
                 console.log("Dang nhap that bai");
             }
         });
@@ -47,8 +48,10 @@ export default function SignIn(){
         }
         setLoginError("");
         sendUser.current = us;
+        setPass(true);
         const send = loginAPI(us, password);
         if(!send){
+            setPass(false);
             sendUser.current = "";
             setLoginError("WebSocket chua san sang")
         }
