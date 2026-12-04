@@ -6,6 +6,8 @@ export interface CallState {
     isMuted: boolean;
     isSpeakerMuted: boolean;
     callStartedAt: number | null;
+    isVideoCall: boolean;
+    isCameraOff: boolean;
 }
 const initialState: CallState = {
     status: 'idle',
@@ -13,6 +15,8 @@ const initialState: CallState = {
     isMuted: false,
     isSpeakerMuted: false,
     callStartedAt: null,
+    isVideoCall:false,
+    isCameraOff:false,
 };
 const callSlice = createSlice({
     name: 'call',
@@ -37,7 +41,13 @@ const callSlice = createSlice({
         toggleSpeakerMute(state) {
             state.isSpeakerMuted = !state.isSpeakerMuted;
         },
+        setVideoCall(state, action: PayloadAction<boolean>) {
+            state.isVideoCall = action.payload;
+        },
+        toggleCameraOff(state) {
+            state.isCameraOff = !state.isCameraOff;
+        }
     },
 });
-export const {startCall, receiveCall, callConnected, endCall, toggleMute, toggleSpeakerMute,} = callSlice.actions;
+export const {startCall, receiveCall, callConnected, endCall, toggleMute, toggleSpeakerMute,setVideoCall, toggleCameraOff} = callSlice.actions;
 export default callSlice.reducer;

@@ -7,6 +7,7 @@
 .conversation {
     height: 100%;
     width: 100%;
+    position: relative;
     display: flex;
     background-color: rgb(235 236 240);
     flex-direction: column;
@@ -33,6 +34,7 @@
 }
 .message{
     width: fit-content;
+    max-width: 65%;
     height: fit-content;
     background-color: rgb(229 241 255);
     margin-left: auto;
@@ -42,7 +44,8 @@
     border-radius: 5px;
     margin-top: 10px;
     font-size: 15px;
-    position: relative;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 .time-send, .message .time-send, .message-receive .time-send {
     font-size: 10px;
@@ -71,6 +74,7 @@
     padding: 10px 10px;
     cursor: pointer;
     position: relative;
+    flex-shrink: 0;
 }
 .reply-send{
     padding-left: 20px;
@@ -78,8 +82,14 @@
 }
 .emoji-picker{
     position: absolute;
-    top: 310px;
+    bottom: 60px;
+    left: 10px;
     z-index: 1000;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+.emoji-picker.with-reply{
+    bottom: 98px;
 }
 .message-send{
     flex: 1;
@@ -87,6 +97,7 @@
 }
 .message-receive{
     width: fit-content;
+    max-width: 65%;
     height: fit-content;
     background-color: white;
     margin-right: auto;
@@ -97,7 +108,9 @@
     margin-top: 10px;
     margin-left: 10px;
     font-size: 15px;
-    position: relative
+    overflow-wrap: anywhere;
+    word-break: break-word;
+
 
 }
 .message-list{
@@ -291,6 +304,7 @@
 }
 .reply-main {
     flex: 1;
+    min-width: 0;
     padding-right: 10px;
 }
 .reply-main .form-control {
@@ -442,19 +456,11 @@
 .reply-quote p {
     margin: 0;
 }
-.message-receive .reply-btn {
-    left: auto;
-    right: -35px;
-    margin-left: 0;
+.mess-text pre,
+.mess-text code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
-.message-receive .reply-btn .fa-solid {
-    transform: rotate(180deg);
-}
-.message .delete-btn {
-    left: -50px;
-}
-.message-receive .delete-btn {
-    left: auto;
-    right: -70px;
-    margin-left: 0;
+.reply-quote {
+    overflow-wrap: anywhere;
 }

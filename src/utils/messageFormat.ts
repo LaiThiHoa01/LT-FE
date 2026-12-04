@@ -5,7 +5,8 @@ export type ChatPayload =
     | { t: 'video'; url: string }
     | { t: 'rich'; markdown: string }
     | { t: 'reply'; toId: string; toUser: string; quote: string; text: string }
-    | { t: 'recall'; targetId: string };
+    | { t: 'recall'; targetId: string }
+    | { t: 'call'; status: 'connected' | 'missed'; duration?: string };
 
 export function encodeMessage(payload: ChatPayload): string {
     return `${PREFIX}${JSON.stringify(payload)}`;
@@ -43,6 +44,8 @@ export function getPreviewText(raw?: string): string {
             return stripHtml(payload.text);
         case 'recall':
             return 'Tin nhắn đã được thu hồi';
+        case 'call':
+            return payload.status === 'missed' ? '[Cuộc gọi nhỡ]' : '[Cuộc gọi thoại]';
         default:
             return '';
     }
@@ -54,5 +57,6 @@ export function getSearchableText(raw?: string): string {
     if (!payload) return stripHtml(raw);
     if (payload.t === 'rich') return stripHtml(payload.markdown);
     if (payload.t === 'reply') return stripHtml(payload.text);
+    if (payload.t === 'call') return payload.status === 'missed' ? 'Cuộc gọi nhỡ' : 'Cuộc gọi thoại';
     return '';
 }
