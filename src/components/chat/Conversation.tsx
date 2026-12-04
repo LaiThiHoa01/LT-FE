@@ -3,7 +3,7 @@ import avatarImg from '../../assets/woman_7185906.png'
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { useAppDispatch, useAppSelector } from '../../store/store';
-import {addMessage, toggleInfo} from '../../store/slices/chatSlice';
+import {addMessage, deleMessage, toggleInfo} from '../../store/slices/chatSlice';
 import type { Message } from '../../types/chat';
 import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
 import { initiateCall } from '../../services/callService.ts';
@@ -125,6 +125,14 @@ export default function Conversation() {
         }));
         return isSent;
     };
+
+    const handleDelete = (message: Message) => {
+        if(!activeUser) return;
+        dispatch(deleMessage({
+            conversationID : activeUser.id,
+            messageID: message.id,
+        }))
+    }
 
     const sendMessage = () => {
         const text = inputText.trim();
@@ -274,6 +282,7 @@ export default function Conversation() {
                                     isHighlighted={activeMatchId === msg.id}
                                     itemRef={(el) => { messageRefs.current[msg.id] = el; }}
                                     onReply={setReply}
+                                    onDelete={handleDelete}
                                 />
                             </div>
                         );

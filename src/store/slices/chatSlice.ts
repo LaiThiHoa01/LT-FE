@@ -180,8 +180,19 @@ const chatSlice = createSlice({
         openInfo: (state) => {
             state.isInfoOpen = true;
         },
+        deleMessage: (state, action: PayloadAction<{conversationID:string, messageID:string}>) => {
+            const {conversationID, messageID} = action.payload;
+            const messages = state.messagesByUser[conversationID] || [];
+            const remainMess = messages.filter(m => m.id !== messageID);
+            state.messagesByUser[conversationID] = remainMess;
+            const user = state.users.find( (item)=> item.id == conversationID);
+            if(user){
+                const lastMess = remainMess[remainMess.length - 1];
+                user.lastMessage = lastMess? lastMess.text : "";
+            }
+        }
     },
 });
 
-export const {addRoom, removeRoom, resetChat, setActiveConversation,setActiveTarget, setUserlist, setOnlineStatus,addConnectUser, addMessage, toggleInfo, closeInfo, openInfo,setMessages } = chatSlice.actions;
+export const {addRoom, removeRoom, resetChat, setActiveConversation,setActiveTarget, setUserlist, setOnlineStatus,addConnectUser, addMessage, toggleInfo, closeInfo, openInfo,setMessages, deleMessage, } = chatSlice.actions;
 export default chatSlice.reducer;

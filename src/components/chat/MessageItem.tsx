@@ -8,12 +8,12 @@ interface MessageItemProps {
     isHighlighted?: boolean;
     itemRef?: (el: HTMLDivElement | null) => void;
     onReply?: (msg: Message) => void;
+    onDelete?: (msg: Message) => void;
 }
 
-export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply, }: MessageItemProps) {
+export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply,onDelete, }: MessageItemProps) {
     const payload = parseMessage(msg.text);
     const bubbleClass = `${msg.isMe ? 'message my-message' : 'message-receive other-message'}${isHighlighted ? ' message-highlight' : ''}`;
-
     return (
         <div ref={itemRef} className={bubbleClass}>
             {!msg.isMe && isRoom && (
@@ -51,6 +51,9 @@ export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRe
                 {msg.time}
                 {msg.status === 'failed' && <span className="msg-failed">(Gửi thất bại)</span>}
             </div>
+            <button type="button" className="reply-btn delete-btn" title="Xóa ở phía tôi" onClick={()=> onDelete?.(msg)}>
+                <i className="fa-regular fa-trash-can" aria-hidden="true"> </i>
+            </button>
         </div>
     );
 }

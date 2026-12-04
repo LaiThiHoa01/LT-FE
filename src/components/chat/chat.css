@@ -42,6 +42,7 @@
     border-radius: 5px;
     margin-top: 10px;
     font-size: 15px;
+    position: relative;
 }
 .time-send, .message .time-send, .message-receive .time-send {
     font-size: 10px;
@@ -96,7 +97,7 @@
     margin-top: 10px;
     margin-left: 10px;
     font-size: 15px;
-
+    position: relative
 
 }
 .message-list{
@@ -440,4 +441,20 @@
 
 .reply-quote p {
     margin: 0;
+}
+.message-receive .reply-btn {
+    left: auto;
+    right: -35px;
+    margin-left: 0;
+}
+.message-receive .reply-btn .fa-solid {
+    transform: rotate(180deg);
+}
+.message .delete-btn {
+    left: -50px;
+}
+.message-receive .delete-btn {
+    left: auto;
+    right: -70px;
+    margin-left: 0;
 }
