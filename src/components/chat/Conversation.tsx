@@ -46,6 +46,8 @@ export default function Conversation() {
     const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const [reply, setReply] = useState<Message | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const pickerRef = useRef<HTMLDivElement>(null);
+    const emojiBtnRef = useRef<HTMLDivElement>(null);
 
     const activeConversationId = useAppSelector((state) => state.chat.activeConversationId);
     const users = useAppSelector((state) => state.chat.users);
@@ -101,10 +103,28 @@ export default function Conversation() {
         setSearchQuery("");
         setMatchIndex(0);
         setReply(null)
+        setShowPicker(false);
         if (activeUser?.name) {
             sendGetPeopleMessages(activeUser.name, 1, activeUser.type);
         }
     }, [activeUser?.id]);
+
+    useEffect(() => {
+        if (!showPicker) return;
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as Node;
+            if (
+                pickerRef.current &&
+                !pickerRef.current.contains(target) &&
+                emojiBtnRef.current &&
+                !emojiBtnRef.current.contains(target)
+            ) {
+                setShowPicker(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showPicker]);
 
     const dispatchAndSend = (rawText: string): boolean => {
         if(!rawText || !activeUser) return false;
@@ -221,6 +241,11 @@ export default function Conversation() {
                                 <i className="fa-solid fa-phone"></i>
                             </button>
                         )}
+                        {activeUser.type === 0 && (
+                            <button type="button" className="info-toggle-btn" onClick={() => initiateCall(activeUser.name, true)}>
+                                <i className="fa-solid fa-video"></i>
+                            </button>
+                        )}
                         <button
                             type="button"
                             className={`info-toggle-btn ${isSearchOpen ? "active" : ""}`}
@@ -281,53 +306,18 @@ export default function Conversation() {
                                     isRoom={activeUser.type === 1}
                                     isHighlighted={activeMatchId === msg.id}
                                     itemRef={(el) => { messageRefs.current[msg.id] = el; }}
+                                    onCallback={activeUser.type === 0 ? () => initiateCall(activeUser.name) : undefined}
                                     onReply={setReply}
                                     onDelete={handleDelete}
                                 />
                             </div>
                         );
                     })}
-                    <div className="call-log-card my-call">
-                        <div className="call-log-title">Cuộc gọi</div>
-                            <div className="call-log-meta">
-                                <span className="call-log-icon-wrap">
-                                    <i className="fa-solid fa-phone call-log-phone"></i>
-                                    <i className="fa-solid fa-arrow-up call-log-arrow ok"></i>
-                                </span>
-                                <span>02:15</span>
-                            </div>
-                        <div className="call-log-divider" />
-                        <button type="button" className="call-log-callback">Gọi lại</button>
-                    </div>
-                    <div className="call-log-card other-call">
-                        <div className="call-log-title missed">Cuộc gọi nhỡ</div>
-                            <div className="call-log-meta">
-                                <span className="call-log-icon-wrap">
-                                    <i className="fa-solid fa-phone call-log-phone"></i>
-                                    <i className="fa-solid fa-arrow-down call-log-arrow missed"></i>
-                                </span>
-                                <span>Cuộc gọi thoại</span>
-                            </div>
-                        <div className="call-log-divider" />
-                        <button type="button" className="call-log-callback">Gọi lại</button>
-                    </div>
-                    <div className="call-log-card my-call">
-                        <div className="call-log-title">Đã nhỡ cuộc gọi</div>
-                            <div className="call-log-meta">
-                                <span className="call-log-icon-wrap">
-                                    <i className="fa-solid fa-phone call-log-phone"></i>
-                                    <i className="fa-solid fa-arrow-up call-log-arrow missed"></i>
-                                </span>
-                                <span>Cuộc gọi thoại</span>
-                            </div>
-                        <div className="call-log-divider" />
-                        <button type="button" className="call-log-callback">Gọi lại</button>
-                    </div>
                     <div ref={messagesEndRef} />
                 </div>
                 {showPicker && (
-                    <div className="emoji-picker">
-                        <EmojiPicker width={300} height={350} onEmojiClick={sendEmoji} />
+                    <div ref={pickerRef} className={`emoji-picker ${reply ? 'with-reply' : ''}`}>
+                        <EmojiPicker width={300} height="min(350px, calc(100vh - 140px))" onEmojiClick={sendEmoji} />
                     </div>
                 )}
                 {
@@ -341,7 +331,7 @@ export default function Conversation() {
                     )
                 }
                 <div className="reply">
-                    <div className="emojis" onClick={() => setShowPicker(!showPicker)}>
+                    <div ref={emojiBtnRef} className="emojis" onClick={() => setShowPicker((prev) => !prev)}>
                         <i className="fa-regular fa-face-grin"></i>
                     </div>
                     <input

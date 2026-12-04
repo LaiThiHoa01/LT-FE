@@ -99,6 +99,12 @@ export function sendChatMessage(to: string, mes: string, type: "people" | "room"
     });
 }
 let lastRequested: { name: string; type: ChatType; time: number } | null = null;
+function add7Hours(createAt?: string) {
+    const d = createAt ? new Date(createAt.trim().replace(" ", "T").replace(/Z?$/, "Z")) : null;
+    if (!d || isNaN(d.getTime())) return { date: "", time: "" };
+    const vn = new Date(d.getTime() + 7 * 3600000).toISOString();
+    return { date: vn.slice(0, 10), time: vn.slice(11, 16) };
+}
 //  lịch sử tn
 export function sendGetPeopleMessages(name: string, page = 1, type: ChatType = 0) {
     const trimmedName = name.trim();
@@ -216,7 +222,7 @@ export function handleChatUser(response: any ){
                     id: String(item.id || Date.now()),
                     senderId: item.name,
                     text: decodeEmoji(item.mes),
-                    time: item.createAt?.split(" ")[1]?.slice(0, 5) || item.createAt || fallbackTime,
+                    time: add7Hours(item.createAt).time || item.createAt || fallbackTime,
                     isMe: item.name === myUsername,
                 }))
                 .sort((a, b) => Number(a.id) - Number(b.id));
@@ -240,19 +246,13 @@ export function handleChatUser(response: any ){
             if (!partnerName) break;
             const conversationId = getConversationId(partnerName, 0);
             const messages: Message[] = rawList.filter(item => !isCallSignal(item?.mes)).map(item => {
-                let timeStr = "";
-                let dateStr = "";
-                if (item.createAt) {
-                    const parts = item.createAt.split(" ");
-                    dateStr = parts[0] || "";
-                    timeStr = parts[1] ? parts[1].slice(0, 5) : item.createAt;
-                }
+                const { time, date } = add7Hours(item.createAt);
                 return {
                     id: String(item.id),
                     senderId: item.name,
                     text: decodeEmoji(item.mes),
-                    time: timeStr,
-                    date: dateStr,
+                    time: time || item.createAt || "",
+                    date,
                     isMe: item.name === myUsername,
                 };
             });
