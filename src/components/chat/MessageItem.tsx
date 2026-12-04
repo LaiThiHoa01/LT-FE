@@ -9,9 +9,10 @@ interface MessageItemProps {
     itemRef?: (el: HTMLDivElement | null) => void;
     onCallback?: () => void;
     onReply?: (msg: Message) => void;
+    onDelete?: (msg: Message) => void;
 }
 
-export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply, onCallback }: MessageItemProps) {
+export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply,onDelete, }: MessageItemProps) {
     const payload = parseMessage(msg.text);
     if (payload?.t === 'call') {
         const isMissed = payload.status === 'missed';
@@ -74,6 +75,9 @@ export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRe
                 {msg.time}
                 {msg.status === 'failed' && <span className="msg-failed">(Gửi thất bại)</span>}
             </div>
+            <button type="button" className="reply-btn delete-btn" title="Xóa ở phía tôi" onClick={()=> onDelete?.(msg)}>
+                <i className="fa-regular fa-trash-can" aria-hidden="true"> </i>
+            </button>
         </div>
     );
 }
