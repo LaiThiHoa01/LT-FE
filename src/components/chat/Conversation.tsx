@@ -8,8 +8,9 @@ import type { Message } from '../../types/chat';
 import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
 import { initiateCall } from '../../services/callService.ts';
 import { uploadMedia } from '../../services/mediaService.ts';
-import { encodeMessage, getSearchableText } from '../../utils/messageFormat.ts';
+import {encodeMessage, getPreviewText, getSearchableText} from '../../utils/messageFormat.ts';
 import MessageItem from './MessageItem.tsx';
+// import * as repl from "node:repl";
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 function getDateLabel(dateStr: string): string {
@@ -43,6 +44,8 @@ export default function Conversation() {
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
+    const [reply, setReply] = useState<Message | null>(null);
+    const inputRef = useRef<HTMLInputElement | null>(null);
 
     const activeConversationId = useAppSelector((state) => state.chat.activeConversationId);
     const users = useAppSelector((state) => state.chat.users);
@@ -67,7 +70,20 @@ export default function Conversation() {
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
-
+    function addMark(mark: string) {
+        const input = inputRef.current;
+        if(!input||!inputText) return;
+        const start = input.selectionStart??0;
+        const end = input.selectionEnd??inputText.length;
+        if (start === end) {
+            setInputText(mark + inputText + mark);
+            return;
+        }
+        const left = inputText.slice(0, start);
+        const select = inputText.slice(start, end);
+        const right = inputText.slice(end);
+        setInputText(left+mark+select+mark+right);
+    }
     useEffect(() => {
         if (!isSearchOpen) {
             scrollToBottom();
@@ -84,6 +100,7 @@ export default function Conversation() {
         setIsSearchOpen(false);
         setSearchQuery("");
         setMatchIndex(0);
+        setReply(null)
         if (activeUser?.name) {
             sendGetPeopleMessages(activeUser.name, 1, activeUser.type);
         }
@@ -111,9 +128,21 @@ export default function Conversation() {
 
     const sendMessage = () => {
         const text = inputText.trim();
-        if (text && dispatchAndSend(text)) {
+        if (!text || !activeUser) return;
+        const rawMess = reply? encodeMessage({
+            t:'reply',
+            toId: reply.id,
+            toUser: String(reply.senderId),
+            quote: getPreviewText(reply.text),
+            text,
+        }): encodeMessage({
+            t:'rich',
+            markdown:text,
+        });
+        if (dispatchAndSend(rawMess)) {
             setInputText("");
             setShowPicker(false);
+            setReply(null);
         }
     };
 
@@ -245,6 +274,7 @@ export default function Conversation() {
                                     isHighlighted={activeMatchId === msg.id}
                                     itemRef={(el) => { messageRefs.current[msg.id] = el; }}
                                     onCallback={activeUser.type === 0 ? () => initiateCall(activeUser.name) : undefined}
+                                    onReply={setReply}
                                 />
                             </div>
                         );
@@ -256,6 +286,16 @@ export default function Conversation() {
                         <EmojiPicker width={300} height={350} onEmojiClick={sendEmoji} />
                     </div>
                 )}
+                {
+                    reply && (
+                        <div className="reply-banner">
+                            <span>
+                                Đang trả lời <strong>{reply.senderId}</strong>
+                            </span>
+                            <button type="button" onClick={()=> setReply(null)}>X</button>
+                        </div>
+                    )
+                }
                 <div className="reply">
                     <div className="emojis" onClick={() => setShowPicker(!showPicker)}>
                         <i className="fa-regular fa-face-grin"></i>
@@ -276,9 +316,11 @@ export default function Conversation() {
                     >
                         <i className={isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-photo-film'}></i>
                     </button>
+                    <button type="button" className="btn-Mark" onClick={()=> addMark("**")}><strong>B</strong></button>
+                    <button type="button" className="btn-Mark" onClick={()=> addMark("*")}><strong>I</strong></button>
                     <div className="reply-main">
                         <label>
-                            <input  className="form-control" type="text" placeholder="Type your message here" value={inputText} onChange={(e) => setInputText(e.target.value)}
+                            <input  ref={inputRef} className="form-control" type="text" placeholder="Type your message here" value={inputText} onChange={(e) => setInputText(e.target.value)}
                                     onKeyDown={(e) => {
                                         if (e.key === "Enter") {
                                             e.preventDefault();

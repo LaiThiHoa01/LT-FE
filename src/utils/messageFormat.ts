@@ -3,7 +3,7 @@ const PREFIX = '__chat__:';
 export type ChatPayload =
     | { t: 'img'; url: string }
     | { t: 'video'; url: string }
-    | { t: 'rich'; html: string }
+    | { t: 'rich'; markdown: string }
     | { t: 'reply'; toId: string; toUser: string; quote: string; text: string }
     | { t: 'recall'; targetId: string }
     | { t: 'call'; status: 'connected' | 'missed'; duration?: string };
@@ -39,7 +39,7 @@ export function getPreviewText(raw?: string): string {
         case 'video':
             return '[Video]';
         case 'rich':
-            return stripHtml(payload.html);
+            return stripHtml(payload.markdown);
         case 'reply':
             return stripHtml(payload.text);
         case 'recall':
@@ -55,7 +55,7 @@ export function getSearchableText(raw?: string): string {
     if (!raw) return '';
     const payload = parseMessage(raw);
     if (!payload) return stripHtml(raw);
-    if (payload.t === 'rich') return stripHtml(payload.html);
+    if (payload.t === 'rich') return stripHtml(payload.markdown);
     if (payload.t === 'reply') return stripHtml(payload.text);
     if (payload.t === 'call') return payload.status === 'missed' ? 'Cuộc gọi nhỡ' : 'Cuộc gọi thoại';
     return '';

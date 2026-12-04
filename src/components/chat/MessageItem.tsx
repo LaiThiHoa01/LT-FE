@@ -1,5 +1,6 @@
 import type { Message } from '../../types/chat';
 import { parseMessage } from '../../utils/messageFormat';
+import ReactMarkdown from 'react-markdown';
 
 interface MessageItemProps {
     msg: Message;
@@ -7,9 +8,10 @@ interface MessageItemProps {
     isHighlighted?: boolean;
     itemRef?: (el: HTMLDivElement | null) => void;
     onCallback?: () => void;
+    onReply?: (msg: Message) => void;
 }
 
-export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onCallback }: MessageItemProps) {
+export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply, }: MessageItemProps) {
     const payload = parseMessage(msg.text);
     if (payload?.t === 'call') {
         const isMissed = payload.status === 'missed';
@@ -46,9 +48,28 @@ export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRe
                 </a>
             ) : payload?.t === 'video' ? (
                 <video src={payload.url} controls preload="metadata" className="chat-media-video" />
-            ) : (
-                <span>{msg.text}</span>
+            ) : payload?.t == 'rich'?(
+                <div className="mess-text">
+                    <ReactMarkdown>{payload.markdown}</ReactMarkdown>
+                </div>
+            ): payload?.t === 'reply' ? (
+                <>
+                <div className="reply-quote">
+                    {/*<strong>{payload.toUser}</strong>*/}
+                    <ReactMarkdown>{payload.quote}</ReactMarkdown>
+                </div>
+                <div className="mess-text">
+                    <ReactMarkdown>{payload.text}</ReactMarkdown>
+                </div>
+                </>
+            ): (
+                <div className="mess-text">
+                    <ReactMarkdown>{msg.text}</ReactMarkdown>
+                </div>
             )}
+            <button type="button" className="reply-btn" title="Trả lời" onClick={()=> onReply?.(msg)}>
+                <i className="fa-solid fa-quote-left" aria-hidden="true"></i>
+            </button>
             <div className="time-send">
                 {msg.time}
                 {msg.status === 'failed' && <span className="msg-failed">(Gửi thất bại)</span>}

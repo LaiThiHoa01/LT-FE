@@ -7,6 +7,10 @@ import {reLoginAPI} from "./authService.ts";
 import {clearAuth, setAuth} from "../store/slices/authSlice.ts";
 import {clearRoom, getLeaveRoom, resetRoomState} from "./roomService.ts";
 let socket: WebSocket | null = null;
+let isPass = false;
+export function setPass(val:boolean){
+    isPass = val;
+}
 export interface loginResponse{
     status: "success" | "error";
     event: "LOGIN";
@@ -45,7 +49,7 @@ export function useWebSocket() {
             // if (window.location.pathname.includes("/chat")) {
                 const username = localStorage.getItem("username");
                 const code = localStorage.getItem("RE_LOGIN_CODE");
-                if (username && code) {
+                if (username && code && !isPass) {
                     reLoginAPI(username, code);
                 // }
             }
@@ -56,6 +60,7 @@ export function useWebSocket() {
             try {
                 response = JSON.parse(String(event.data));
             } catch {
+                console.error("Server gửi dữ liệu không đọc được")
                 return;
             }
             console.log("dữ liệu", response);
@@ -98,9 +103,6 @@ export function useWebSocket() {
                 localStorage.removeItem("username");
                 store.dispatch(resetChat());
                 store.dispatch(clearAuth());
-                // if (window.location.pathname.includes("/chat")) {
-                //     window.location.replace("/login");
-                // }
                 return;
             }
             if((response.event === "LOGIN" || response.event === "RE_LOGIN") && response.status === "success") {
@@ -112,16 +114,15 @@ export function useWebSocket() {
                 sendGetUserList();
             }
             if (response.event === "LOGIN") {
+                isPass = false;
                 for (const callback of loginLis) {
                     callback(response);
                 }
-                loginLis.length = 0;
             }
             if(response.event=="REGISTER"){
                 for(const callback of registerLis){
                     callback(response);
                 }
-                registerLis.length=0;
             }
             handleChatUser(response);
         };
