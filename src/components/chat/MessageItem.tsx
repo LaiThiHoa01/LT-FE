@@ -11,7 +11,7 @@ interface MessageItemProps {
     onReply?: (msg: Message) => void;
 }
 
-export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply, }: MessageItemProps) {
+export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply, onCallback }: MessageItemProps) {
     const payload = parseMessage(msg.text);
     if (payload?.t === 'call') {
         const isMissed = payload.status === 'missed';

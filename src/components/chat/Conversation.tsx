@@ -46,6 +46,8 @@ export default function Conversation() {
     const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const [reply, setReply] = useState<Message | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const pickerRef = useRef<HTMLDivElement>(null);
+    const emojiBtnRef = useRef<HTMLDivElement>(null);
 
     const activeConversationId = useAppSelector((state) => state.chat.activeConversationId);
     const users = useAppSelector((state) => state.chat.users);
@@ -101,10 +103,28 @@ export default function Conversation() {
         setSearchQuery("");
         setMatchIndex(0);
         setReply(null)
+        setShowPicker(false);
         if (activeUser?.name) {
             sendGetPeopleMessages(activeUser.name, 1, activeUser.type);
         }
     }, [activeUser?.id]);
+
+    useEffect(() => {
+        if (!showPicker) return;
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as Node;
+            if (
+                pickerRef.current &&
+                !pickerRef.current.contains(target) &&
+                emojiBtnRef.current &&
+                !emojiBtnRef.current.contains(target)
+            ) {
+                setShowPicker(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showPicker]);
 
     const dispatchAndSend = (rawText: string): boolean => {
         if(!rawText || !activeUser) return false;
@@ -282,8 +302,8 @@ export default function Conversation() {
                     <div ref={messagesEndRef} />
                 </div>
                 {showPicker && (
-                    <div className="emoji-picker">
-                        <EmojiPicker width={300} height={350} onEmojiClick={sendEmoji} />
+                    <div ref={pickerRef} className={`emoji-picker ${reply ? 'with-reply' : ''}`}>
+                        <EmojiPicker width={300} height="min(350px, calc(100vh - 140px))" onEmojiClick={sendEmoji} />
                     </div>
                 )}
                 {
@@ -297,7 +317,7 @@ export default function Conversation() {
                     )
                 }
                 <div className="reply">
-                    <div className="emojis" onClick={() => setShowPicker(!showPicker)}>
+                    <div ref={emojiBtnRef} className="emojis" onClick={() => setShowPicker((prev) => !prev)}>
                         <i className="fa-regular fa-face-grin"></i>
                     </div>
                     <input
