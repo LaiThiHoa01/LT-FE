@@ -264,13 +264,13 @@ export function handleChatUser(response: any ){
                     isMe: item.name === myUsername,
                 };
             });
+            // sắp xếp tn
+            messages.sort((a, b) => Number(a.id) - Number(b.id));
             const visibleMess = hideMessDelete(
                 messages,
                 myUsername || "",
                 conversationId
             );
-            // sắp xếp tn
-            messages.sort((a, b) => Number(a.id) - Number(b.id));
             store.dispatch(setMessages({ conversationId, messages:visibleMess }));
             break;
         }

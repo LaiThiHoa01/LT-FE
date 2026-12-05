@@ -110,7 +110,7 @@
     font-size: 15px;
     overflow-wrap: anywhere;
     word-break: break-word;
-
+    position: relative;
 
 }
 .message-list{
@@ -463,4 +463,133 @@
 }
 .reply-quote {
     overflow-wrap: anywhere;
+}
+.message-receive .reply-btn {
+    left: auto;
+    right: -35px;
+    margin-left: 0;
+}
+.message-receive .reply-btn .fa-solid {
+    transform: rotate(180deg);
+}
+.message .delete-btn {
+    left: -50px;
+}
+.message-receive .delete-btn {
+    left: auto;
+    right: -70px;
+    margin-left: 0;
+}
+
+.format-toggle-btn {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #425a7b;
+    cursor: pointer;
+}
+
+.format-letter {
+    font-size: 18px;
+}
+
+.format-pen {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 10px;
+}
+
+.format-toggle-btn.active {
+    color: #0068ff;
+    background: #e8f0fe;
+}
+
+.text-editor {
+    flex: 1;
+    min-width: 0;
+}
+
+.text-editor #toolbar {
+    display: none;
+}
+
+.text-editor.format-open #toolbar {
+    display: block;
+}
+
+.reply.format-open {
+    height: auto;
+    min-height: 50px;
+}
+
+
+.text-editor,
+.reply-main {
+    flex: 1;
+    min-width: 0;
+}
+.ql-snow .ql-editor .ql-font-arial,
+.mess-text .ql-font-arial {
+    font-family: Arial, sans-serif;
+}
+
+.ql-snow .ql-editor .ql-font-comic-sans,
+.mess-text .ql-font-comic-sans {
+    font-family: "Comic Sans MS", cursive;
+}
+
+.ql-snow .ql-editor .ql-font-courier-new,
+.mess-text .ql-font-courier-new {
+    font-family: "Courier New", monospace;
+}
+
+.ql-snow .ql-editor .ql-font-georgia,
+.mess-text .ql-font-georgia {
+    font-family: Georgia, serif;
+}
+
+.ql-snow .ql-editor .ql-font-helvetica,
+.mess-text .ql-font-helvetica {
+    font-family: Helvetica, Arial, sans-serif;
+}
+
+.ql-snow .ql-editor .ql-font-lucida,
+.mess-text .ql-font-lucida {
+    font-family: "Lucida Sans Unicode", "Lucida Grande", sans-serif;
+}
+.ql-snow .ql-editor .ql-size-extra-small,
+.mess-text .ql-size-extra-small {
+    font-size: 12px;
+}
+
+.ql-snow .ql-editor .ql-size-small,
+.mess-text .ql-size-small {
+    font-size: 14px;
+}
+
+.ql-snow .ql-editor .ql-size-medium,
+.mess-text .ql-size-medium {
+    font-size: 16px;
+}
+
+.ql-snow .ql-editor .ql-size-large,
+.mess-text .ql-size-large {
+    font-size: 20px;
+}
+.text-editor .ql-snow .ql-picker.ql-font.ql-expanded,
+.text-editor .ql-snow .ql-picker.ql-size.ql-expanded {
+    z-index: 1000;
+}
+
+.text-editor .ql-snow .ql-picker.ql-font.ql-expanded .ql-picker-options,
+.text-editor .ql-snow .ql-picker.ql-size.ql-expanded .ql-picker-options {
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    margin-bottom: -1px;
 }

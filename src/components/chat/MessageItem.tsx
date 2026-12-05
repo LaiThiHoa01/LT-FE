@@ -1,6 +1,7 @@
 import type { Message } from '../../types/chat';
 import { parseMessage } from '../../utils/messageFormat';
-import ReactMarkdown from 'react-markdown';
+// import ReactMarkdown from 'react-markdown';
+import DOMPurify from 'dompurify';
 
 interface MessageItemProps {
     msg: Message;
@@ -12,7 +13,7 @@ interface MessageItemProps {
     onDelete?: (msg: Message) => void;
 }
 
-export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply,onDelete, }: MessageItemProps) {
+export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply,onDelete,onCallback }: MessageItemProps) {
     const payload = parseMessage(msg.text);
     if (payload?.t === 'call') {
         const isMissed = payload.status === 'missed';
@@ -51,21 +52,25 @@ export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRe
                 <video src={payload.url} controls preload="metadata" className="chat-media-video" />
             ) : payload?.t == 'rich'?(
                 <div className="mess-text">
-                    <ReactMarkdown>{payload.markdown}</ReactMarkdown>
+                    {payload.html
+                        ? <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(payload.html) }} />
+                        : payload.text}
                 </div>
             ): payload?.t === 'reply' ? (
                 <>
                 <div className="reply-quote">
                     {/*<strong>{payload.toUser}</strong>*/}
-                    <ReactMarkdown>{payload.quote}</ReactMarkdown>
+                    {payload.quote}
                 </div>
                 <div className="mess-text">
-                    <ReactMarkdown>{payload.text}</ReactMarkdown>
+                    {payload.html
+                        ? <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(payload.html) }} />
+                        : payload.text}
                 </div>
                 </>
             ): (
                 <div className="mess-text">
-                    <ReactMarkdown>{msg.text}</ReactMarkdown>
+                    {msg.text}
                 </div>
             )}
             <button type="button" className="reply-btn" title="Trả lời" onClick={()=> onReply?.(msg)}>
