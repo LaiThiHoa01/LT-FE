@@ -665,3 +665,12 @@
     margin-top: 0;
     margin-bottom: -1px;
 }
+.chat-media-audio {
+    display: block;
+    width: 230px;
+    height: 36px;
+}
+.media-upload-btn.recording {
+    background-color: #fee2e2;
+    color: #dc2626;
+}

@@ -52,6 +52,8 @@ export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRe
                     <video src={payload.url} preload="metadata" muted className="chat-media-video"/>
                     <i className="fa-solid fa-play chat-video-play-icon"></i>
                 </div>
+            ) : payload?.t === 'audio' ? (
+                <audio src={payload.url} controls preload="metadata" className="chat-media-audio" />
             ) : payload?.t == 'rich'?(
                 <div className="mess-text">
                     {payload.html

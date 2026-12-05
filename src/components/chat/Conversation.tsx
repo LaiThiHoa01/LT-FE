@@ -7,7 +7,7 @@ import {addMessage, deleMessage, toggleInfo} from '../../store/slices/chatSlice'
 import type { Message } from '../../types/chat';
 import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
 import { initiateCall } from '../../services/callService.ts';
-import { uploadMedia } from '../../services/mediaService.ts';
+import { startRecording, stopRecording, uploadMedia } from '../../services/mediaService.ts';
 import {encodeMessage, getPreviewText, getSearchableText} from '../../utils/messageFormat.ts';
 import MessageItem from './MessageItem.tsx';
 import MediaBox, {type MediaItem} from "./MediaBox.tsx";
@@ -48,6 +48,8 @@ export default function Conversation() {
     const [inputText, setInputText] = useState("");
     const [inputHtml, setInputHtml] = useState("");
     const [isUploading, setIsUploading] = useState(false);
+    const [isRecording, setIsRecording] = useState(false);
+    const [isSendingVoice, setIsSendingVoice] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [matchIndex, setMatchIndex] = useState(0);
@@ -140,10 +142,16 @@ export default function Conversation() {
         setMatchIndex(0);
         setReply(null)
         setShowPicker(false);
+        void stopRecording(false);
+        setIsRecording(false);
         if (activeUser?.name) {
             sendGetPeopleMessages(activeUser.name, 1, activeUser.type);
         }
     }, [activeUser?.id]);
+
+    useEffect(() => () => {
+        void stopRecording(false);
+    }, []);
 
     useEffect(() => {
         if (!showPicker) return;
@@ -241,6 +249,32 @@ export default function Conversation() {
         }
     };
 
+    const handleVoiceClick = async () => {
+        if (!activeUser || isUploading || isSendingVoice) return;
+        if (!isRecording) {
+            try {
+                await startRecording();
+                setIsRecording(true);
+            } catch {
+                window.alert('Không thể truy cập micro');
+            }
+            return;
+        }
+        setIsRecording(false);
+        setIsSendingVoice(true);
+        try {
+            const file = await stopRecording(true);
+            if (file) {
+                const media = await uploadMedia(file);
+                dispatchAndSend(encodeMessage({ t: media.type, url: media.url }));
+            }
+        } catch {
+            window.alert('Gửi ghi âm thất bại');
+        } finally {
+            setIsSendingVoice(false);
+        }
+    };
+
     const handleSearchChange = (value: string) => {
         const nextMatches = findMatchedIds(messages, value);
         setSearchQuery(value);
@@ -274,6 +308,10 @@ export default function Conversation() {
         setInputText(prev => prev + emoji.emoji);
         setInputHtml(textHtml(newText));
     };
+
+    let voiceIcon = 'fa-solid fa-microphone';
+    if (isSendingVoice) voiceIcon = 'fa-solid fa-spinner fa-spin';
+    else if (isRecording) voiceIcon = 'fa-solid fa-stop';
 
     if (!activeUser) {
         return (
@@ -408,10 +446,19 @@ export default function Conversation() {
                         type="button"
                         className="media-upload-btn"
                         title={isUploading ? 'Đang tải lên...' : 'Gửi ảnh hoặc video'}
-                        disabled={isUploading}
+                        disabled={isUploading || isSendingVoice}
                         onClick={() => fileInputRef.current?.click()}
                     >
                         <i className={isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-photo-film'}></i>
+                    </button>
+                    <button
+                        type="button"
+                        className={`media-upload-btn ${isRecording ? 'recording' : ''}`}
+                        title={isRecording ? 'Bấm để dừng và gửi' : 'Gửi tin nhắn thoại'}
+                        disabled={isUploading || isSendingVoice}
+                        onClick={handleVoiceClick}
+                    >
+                        <i className={voiceIcon}></i>
                     </button>
                     <button
                         type="button"
