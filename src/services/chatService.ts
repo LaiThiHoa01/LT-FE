@@ -4,6 +4,7 @@ import {addMessage, addRoom, getConversationId, setMessages, setOnlineStatus, se
 import {store} from "../store/store.ts";
 import {isRoomLeft} from "./roomService.ts";
 import {handleCallSignal, isCallSignal} from "./callService.ts";
+import {hideMessDelete} from "../utils/deleteMes.ts";
 
 const onlineCheckQueue: string[] = [];
 let currentChatTarget: { name: string; type: ChatType } | null = null;
@@ -226,11 +227,18 @@ export function handleChatUser(response: any ){
                     isMe: item.name === myUsername,
                 }))
                 .sort((a, b) => Number(a.id) - Number(b.id));
-            store.dispatch(addRoom(roomName));
-            store.dispatch(setMessages({
-                conversationId: getConversationId(roomName, 1),
+            const conversationId = getConversationId(roomName, 1);
+            const visibleMess = hideMessDelete(
                 messages,
-            }));
+                myUsername || "",
+                conversationId
+            );
+            store.dispatch(addRoom(roomName));
+            store.dispatch(setMessages({ conversationId, messages: visibleMess }));
+            // store.dispatch(setMessages({
+            //     conversationId: getConversationId(roomName, 1),
+            //     messages,
+            // }));
             break;
         }
         case "GET_PEOPLE_CHAT_MES": {
@@ -258,7 +266,12 @@ export function handleChatUser(response: any ){
             });
             // sắp xếp tn
             messages.sort((a, b) => Number(a.id) - Number(b.id));
-            store.dispatch(setMessages({ conversationId, messages }));
+            const visibleMess = hideMessDelete(
+                messages,
+                myUsername || "",
+                conversationId
+            );
+            store.dispatch(setMessages({ conversationId, messages:visibleMess }));
             break;
         }
         case "CHECK_USER_EXIST": {
