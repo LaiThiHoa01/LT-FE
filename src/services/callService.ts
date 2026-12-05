@@ -6,7 +6,10 @@ import { sendJsonMessage } from "./websocketService";
 
 export const CALL_SIGNAL_PREFIX = "[CALL_SIGNAL]";
 const RTC_CONFIG: RTCConfiguration = {
-    iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" },
+    ],
 };
 let pc: RTCPeerConnection | null = null;
 let localStream: MediaStream | null = null;
@@ -14,6 +17,9 @@ let remoteStream: MediaStream | null = null;
 let remoteAudio: HTMLAudioElement | null = null;
 let pendingIce: RTCIceCandidateInit[] = [];
 let isCaller = false;
+let hasAccepted = false;
+let signalQueue: Promise<void> = Promise.resolve();
+const chunkBuffers = new Map<string, { parts: (string | undefined)[]; count: number }>();
 let speakingTimer: ReturnType<typeof setInterval> | null = null;
 let streamListener: ((streams: { local: MediaStream | null; remote: MediaStream | null }) => void) | null = null;
 export function subscribeCallStreams(listener: typeof streamListener) {
@@ -34,12 +40,17 @@ export function stopSpeakingCheck() {
 export function isCallSignal(text: unknown): text is string {
     return typeof text === "string" && text.startsWith(CALL_SIGNAL_PREFIX);
 }
-function sendSignal(to: string, payload: object) {
+function sendSignal(to: string, payload: object, raw = JSON.stringify(payload)): void {
+    if (raw.length > 1500 && !("d" in payload)) {
+        const id = Math.random().toString(36).slice(2, 10), n = Math.ceil(raw.length / 1000);
+        for (let i = 0; i < n; i++) sendSignal(to, { type: "chunk", id, i, n, d: raw.slice(i * 1000, (i + 1) * 1000) });
+        return;
+    }
     sendJsonMessage({
         action: "onchat",
         data: {
             event: "SEND_CHAT",
-            data: { type: "people", to, mes: CALL_SIGNAL_PREFIX + JSON.stringify(payload) },
+            data: { type: "people", to, mes: CALL_SIGNAL_PREFIX + raw },
         },
     });
 }
@@ -48,20 +59,31 @@ async function createPeer(peerUsername: string) {
     try {
         localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideoCall });
     } catch (err) {
-        console.error("[Call] Lỗi mở thiết bị:", err);
-        hangupCall();
-        return null;
+        if (!isVideoCall) {
+            console.error("[Call] Lỗi mở thiết bị:", err);
+            hangupCall();
+            return null;
+        }
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        } catch {
+            localStream = null;
+        }
     }
-    localStream.getAudioTracks().forEach((track) => {
+    localStream?.getAudioTracks().forEach((track) => {
         track.enabled = !isMuted;
     });
-    localStream.getVideoTracks().forEach((track) => {
+    localStream?.getVideoTracks().forEach((track) => {
         track.enabled = !isCameraOff;
     });
     streamListener?.({ local: localStream, remote: remoteStream });
     pc = new RTCPeerConnection(RTC_CONFIG);
 
-    localStream.getTracks().forEach((track) => pc!.addTrack(track, localStream!));
+    localStream?.getTracks().forEach((track) => pc!.addTrack(track, localStream!));
+    if (isCaller) {
+        if (!localStream || localStream.getAudioTracks().length === 0) pc.addTransceiver("audio", { direction: "recvonly" });
+        if (isVideoCall && (!localStream || localStream.getVideoTracks().length === 0)) pc.addTransceiver("video", { direction: "recvonly" });
+    }
 
     pc.onicecandidate = (e) => {
         if (e.candidate) sendSignal(peerUsername, { type: "ice", candidate: e.candidate });
@@ -127,7 +149,9 @@ function resetCall() {
         remoteAudio.muted = false;
     }
     pendingIce = [];
+    chunkBuffers.clear();
     isCaller = false;
+    hasAccepted = false;
     store.dispatch(endCall());
 }
 export function initiateCall(peerUsername: string, isVideo = false) {
@@ -137,8 +161,10 @@ export function initiateCall(peerUsername: string, isVideo = false) {
     store.dispatch(startCall(peerUsername));
 }
 export function acceptCall() {
-    const {peerUsername} = store.getState().audio;
-    if (peerUsername) sendSignal(peerUsername, {type: "call-accept"});
+    const {status, peerUsername} = store.getState().audio;
+    if (!peerUsername || status !== "incoming" || hasAccepted) return;
+    hasAccepted = true;
+    sendSignal(peerUsername, {type: "call-accept"});
 }
 export function hangupCall() {
     const { peerUsername } = store.getState().audio;
@@ -166,13 +192,31 @@ export function toggleCallCamera() {
         track.enabled = !isCameraOff;
     });
 }
-export async function handleCallSignal(fromUser: string, rawMessage: string) {
-    if (!isCallSignal(rawMessage)) return;
-    const signal = JSON.parse(rawMessage.slice(CALL_SIGNAL_PREFIX.length));
+export function handleCallSignal(fromUser: string, rawMessage: string) {
+    if (!isCallSignal(rawMessage)) return Promise.resolve();
+    signalQueue = signalQueue
+        .then(() => processCallSignal(fromUser, rawMessage))
+        .catch((err) => console.error("Lỗi xử lý tín hiệu:", err));
+    return signalQueue;
+}
+async function processCallSignal(fromUser: string, rawMessage: string) {
+    let signal = JSON.parse(rawMessage.slice(CALL_SIGNAL_PREFIX.length));
+    if (signal.type === "chunk") {
+        const entry = chunkBuffers.get(signal.id) ?? { parts: new Array(signal.n), count: 0 };
+        chunkBuffers.set(signal.id, entry);
+        if (entry.parts[signal.i] === undefined) { entry.parts[signal.i] = signal.d; entry.count++; }
+        if (entry.count < signal.n) return;
+        chunkBuffers.delete(signal.id);
+        signal = JSON.parse(entry.parts.join(""));
+    }
     if (signal.type === "call-request") {
+        pendingIce = [];
+        chunkBuffers.clear();
+        hasAccepted = false;
         store.dispatch(setVideoCall(Boolean(signal.isVideo)));
         store.dispatch(receiveCall(fromUser));
     } else if (signal.type === "call-accept") {
+        if (pc || store.getState().audio.status !== "calling") return;
         const conn = await createPeer(fromUser);
         if (!conn) return;
         const offer = await conn.createOffer();
