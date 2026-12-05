@@ -1,6 +1,6 @@
 import './chat.css'
 import avatarImg from '../../assets/woman_7185906.png'
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import {type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import EmojiPicker from "emoji-picker-react";
 import { useAppDispatch, useAppSelector } from '../../store/store';
 import {addMessage, deleMessage, toggleInfo} from '../../store/slices/chatSlice';
@@ -11,9 +11,17 @@ import { uploadMedia } from '../../services/mediaService.ts';
 import {encodeMessage, getPreviewText, getSearchableText} from '../../utils/messageFormat.ts';
 import MessageItem from './MessageItem.tsx';
 import MediaBox, {type MediaItem} from "./MediaBox.tsx";
+import {saveIDDelete} from "../../utils/deleteMes.ts";
+import ReactQuill from 'react-quill-new';
+import 'react-quill-new/dist/quill.snow.css';
+import EditorToolbar, { formats } from "./EditorToolbar.tsx";
 // import * as repl from "node:repl";
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+function textHtml (text: string):string{
+    const txt = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+    return txt ? `<p>${txt}</p>` : "";
+}
 function getDateLabel(dateStr: string): string {
     const today = new Date();
     const todayStr = today.toISOString().slice(0, 10);
@@ -38,6 +46,7 @@ export default function Conversation() {
     const dispatch = useAppDispatch();
     const [showPicker, setShowPicker] = useState(false);
     const [inputText, setInputText] = useState("");
+    const [inputHtml, setInputHtml] = useState("");
     const [isUploading, setIsUploading] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
@@ -50,6 +59,31 @@ export default function Conversation() {
     const inputRef = useRef<HTMLInputElement | null>(null);
     const pickerRef = useRef<HTMLDivElement>(null);
     const emojiBtnRef = useRef<HTMLDivElement>(null);
+    const [showToolbar, setShowToolbar] = useState(false);
+    const quillRef = useRef<ReactQuill | null>(null);
+    const savedRangeRef = useRef<{ index: number; length: number } | null>(null);
+    const applyFormat = useCallback((format: string, value: string | false) => {
+        const editor = quillRef.current?.getEditor();
+        const range = savedRangeRef.current;
+        if (!editor||!range) return;
+        if (range.length > 0) {
+            editor.formatText(range.index, range.length, format, value, "user");
+        } else {
+            editor.setSelection(range.index, 0, "silent");
+            editor.format(format, value, "user");
+        }
+    }, []);
+    const quillModules = useMemo(() => ({
+        toolbar: {
+            container: "#toolbar",
+            handlers: {
+                font: (value: string | false) => applyFormat("font", value),
+                size: (value: string | false) => applyFormat("size", value),
+                color: (value: string | false) => applyFormat("color", value),
+                background: (value: string | false) => applyFormat("background", value)
+            }
+        }
+    }), [applyFormat]);
 
     const activeConversationId = useAppSelector((state) => state.chat.activeConversationId);
     const users = useAppSelector((state) => state.chat.users);
@@ -74,20 +108,20 @@ export default function Conversation() {
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
-    function addMark(mark: string) {
-        const input = inputRef.current;
-        if(!input||!inputText) return;
-        const start = input.selectionStart??0;
-        const end = input.selectionEnd??inputText.length;
-        if (start === end) {
-            setInputText(mark + inputText + mark);
-            return;
-        }
-        const left = inputText.slice(0, start);
-        const select = inputText.slice(start, end);
-        const right = inputText.slice(end);
-        setInputText(left+mark+select+mark+right);
-    }
+    // function addMark(mark: string) {
+    //     const input = inputRef.current;
+    //     if(!input||!inputText) return;
+    //     const start = input.selectionStart??0;
+    //     const end = input.selectionEnd??inputText.length;
+    //     if (start === end) {
+    //         setInputText(mark + inputText + mark);
+    //         return;
+    //     }
+    //     const left = inputText.slice(0, start);
+    //     const select = inputText.slice(start, end);
+    //     const right = inputText.slice(end);
+    //     setInputText(left+mark+select+mark+right);
+    // }
     useEffect(() => {
         if (!isSearchOpen) {
             scrollToBottom();
@@ -150,6 +184,11 @@ export default function Conversation() {
 
     const handleDelete = (message: Message) => {
         if(!activeUser) return;
+        const username = localStorage.getItem("username");
+        if(!username) return;
+        const confirm = window.confirm("Tin nhắn này chỉ xóa ở phía bạn. Bạn có muốn tiếp tục ?")
+        if(!confirm) return;
+        saveIDDelete(username, activeUser.id, message.id);
         dispatch(deleMessage({
             conversationID : activeUser.id,
             messageID: message.id,
@@ -159,18 +198,28 @@ export default function Conversation() {
     const sendMessage = () => {
         const text = inputText.trim();
         if (!text || !activeUser) return;
-        const rawMess = reply? encodeMessage({
-            t:'reply',
-            toId: reply.id,
-            toUser: String(reply.senderId),
-            quote: getPreviewText(reply.text),
-            text,
-        }): encodeMessage({
-            t:'rich',
-            markdown:text,
-        });
+        let rawMess : string;
+        if(reply){
+            rawMess = encodeMessage({
+                t:'reply',
+                toId: reply.id,
+                toUser: String(reply.senderId),
+                quote: getPreviewText(reply.text),
+                text,
+                html: inputHtml,
+            });
+        } else if (showToolbar) {
+            rawMess = encodeMessage({
+                t:'rich',
+                html:inputHtml,
+                text,
+            })
+        } else {
+            rawMess=text;
+        }
         if (dispatchAndSend(rawMess)) {
             setInputText("");
+            setInputHtml("");
             setShowPicker(false);
             setReply(null);
         }
@@ -212,7 +261,18 @@ export default function Conversation() {
     const goNextMatch = () => setMatchIndex((prev) => (prev + 1) % matchedIds.length);
 
     const sendEmoji = (emoji: any) => {
+        if(showToolbar){
+            const editor = quillRef.current?.getEditor();
+            if(!editor) return;
+            const select = editor.getSelection(true);
+            const index = select?select.index:editor.getLength()-1;
+            editor.insertText(index, emoji.emoji, 'user');
+            editor.setSelection(index+emoji.emoji.length,0);
+            return;
+        }
+        const newText = inputText + emoji.emoji;
         setInputText(prev => prev + emoji.emoji);
+        setInputHtml(textHtml(newText));
     };
 
     if (!activeUser) {
@@ -333,7 +393,7 @@ export default function Conversation() {
                         </div>
                     )
                 }
-                <div className="reply">
+                <div className={`reply ${showToolbar?"format-open":""}`}>
                     <div ref={emojiBtnRef} className="emojis" onClick={() => setShowPicker((prev) => !prev)}>
                         <i className="fa-regular fa-face-grin"></i>
                     </div>
@@ -353,18 +413,54 @@ export default function Conversation() {
                     >
                         <i className={isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-photo-film'}></i>
                     </button>
-                    <button type="button" className="btn-Mark" onClick={()=> addMark("**")}><strong>B</strong></button>
-                    <button type="button" className="btn-Mark" onClick={()=> addMark("*")}><strong>I</strong></button>
+                    <button
+                        type="button"
+                        className={`format-toggle-btn ${showToolbar ? "active" : ""}`}
+                        title="Định dạng tin nhắn"
+                        aria-label="Bật hoặc tắt thanh định dạng"
+                        aria-pressed={showToolbar}
+                        onClick={() => setShowToolbar((oldValue) => !oldValue)}
+                    >
+                        <span className="format-letter">A</span>
+                        <i className="fa-solid fa-pen format-pen"></i>
+                    </button>
                     <div className="reply-main">
-                        <label>
-                            <input  ref={inputRef} className="form-control" type="text" placeholder="Type your message here" value={inputText} onChange={(e) => setInputText(e.target.value)}
+                        {showToolbar?(<div className="text-editor format-open">
+                            <EditorToolbar />
+                            <ReactQuill ref={quillRef}
+                                        onKeyDown={(e)=>{if(e.key == "Enter"){
+                                            e.preventDefault();
+                                            sendMessage();
+                                        }}}
+                                        onChangeSelection={(range) => {
+                                            if (range) {
+                                                savedRangeRef.current = range;
+                                            }
+                                        }}
+                                theme="snow"
+                                value={inputHtml}
+                                onChange={(html, _delta, _source, editor) =>{
+                                    setInputHtml(html);
+                                    setInputText(editor.getText());
+                                }}
+                                placeholder={"Write something awesome..."}
+                                modules={quillModules}
+                                formats={formats}
+                            />
+                        </div>):(<label>
+                            <input  ref={inputRef} className="form-control" type="text" placeholder="Type your message here" value={inputText} onChange={(e) => {
+                                const text = e.target.value;
+                                setInputText(text);
+                                setInputHtml(textHtml(text));
+                            }}
                                     onKeyDown={(e) => {
                                         if (e.key === "Enter") {
                                             e.preventDefault();
                                             sendMessage();
                                         }
                                     }} ></input>
-                        </label>
+                        </label>)}
+
                     </div>
                     <div className="reply-send" onClick={sendMessage}>
                         <i className="fa-regular fa-paper-plane"></i>

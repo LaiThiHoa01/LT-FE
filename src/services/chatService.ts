@@ -4,6 +4,7 @@ import {addMessage, addRoom, getConversationId, setMessages, setOnlineStatus, se
 import {store} from "../store/store.ts";
 import {isRoomLeft} from "./roomService.ts";
 import {handleCallSignal, isCallSignal} from "./callService.ts";
+import {hideMessDelete} from "../utils/deleteMes.ts";
 
 const onlineCheckQueue: string[] = [];
 let currentChatTarget: { name: string; type: ChatType } | null = null;
@@ -230,6 +231,12 @@ export function handleChatUser(response: any ){
                     };
                 })
                 .sort((a, b) => Number(a.id) - Number(b.id));
+            const conversationId = getConversationId(roomName, 1);
+            const visibleMess = hideMessDelete(
+                messages,
+                myUsername || "",
+                conversationId
+            );
             store.dispatch(addRoom(roomName));
             const owner = typeof raw.own === "string" ? raw.own : typeof raw.owner === "string" ? raw.owner : undefined;
             const ownerKey = owner?.trim().toLowerCase();
@@ -245,10 +252,7 @@ export function handleChatUser(response: any ){
             if (owner || members) {
                 store.dispatch(setRoomInfo({ name: roomName, owner, members }));
             }
-            store.dispatch(setMessages({
-                conversationId: getConversationId(roomName, 1),
-                messages,
-            }));
+            store.dispatch(setMessages({ conversationId, messages: visibleMess }));
             break;
         }
         case "GET_PEOPLE_CHAT_MES": {
@@ -276,7 +280,12 @@ export function handleChatUser(response: any ){
             });
             // sắp xếp tn
             messages.sort((a, b) => Number(a.id) - Number(b.id));
-            store.dispatch(setMessages({ conversationId, messages }));
+            const visibleMess = hideMessDelete(
+                messages,
+                myUsername || "",
+                conversationId
+            );
+            store.dispatch(setMessages({ conversationId, messages:visibleMess }));
             break;
         }
         case "CHECK_USER_EXIST": {
