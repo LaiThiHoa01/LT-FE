@@ -40,6 +40,16 @@ const chatSlice = createSlice({
 
             selectConversation(state, id);
         },
+        setRoomInfo: (state, action: PayloadAction<{ name: string; owner?: string; members?: string[] }>) => {
+            const id = getConversationId(action.payload.name, 1);
+            const room = state.users.find(user => user.id === id);
+            if (!room) return;
+            if (action.payload.owner) room.owner = action.payload.owner;
+            if (action.payload.members) room.members = action.payload.members;
+            if (state.activeConversationId === id) {
+                state.activeTarget = { ...room };
+            }
+        },
         removeRoom: (state, action: PayloadAction<string>) => {
             const roomName = action.payload.trim();
             const id = getConversationId(roomName, 1);
@@ -83,6 +93,8 @@ const chatSlice = createSlice({
                     unreadCount: previous?.unreadCount ?? 0,
                     lastMessage: previous?.lastMessage,
                     time: item.actionTime || previous?.time,
+                    owner: previous?.owner,
+                    members: previous?.members,
                 };
             });
             state.users = newUsers;
@@ -194,5 +206,5 @@ const chatSlice = createSlice({
     },
 });
 
-export const {addRoom, removeRoom, resetChat, setActiveConversation,setActiveTarget, setUserlist, setOnlineStatus,addConnectUser, addMessage, toggleInfo, closeInfo, openInfo,setMessages, deleMessage, } = chatSlice.actions;
+export const {addRoom, setRoomInfo, removeRoom, resetChat, setActiveConversation,setActiveTarget, setUserlist, setOnlineStatus,addConnectUser, addMessage, toggleInfo, closeInfo, openInfo,setMessages, deleMessage, } = chatSlice.actions;
 export default chatSlice.reducer;

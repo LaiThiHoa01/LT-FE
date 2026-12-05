@@ -15,6 +15,10 @@ export default function UserInfo() {
     const userName = activeTarget?.name || "User";
     const userImg = activeTarget?.img || defaultAvatar;
     const isRoom = activeTarget?.type === 1;
+    const myUsername = localStorage.getItem("username");
+    const ownerName = activeTarget?.owner;
+    const members = activeTarget?.members || [];
+    const isOwner = Boolean(isRoom && ownerName && myUsername && ownerName.trim().toLowerCase() === myUsername.trim().toLowerCase());
     const [previewMedia, setPreviewMedia] = useState<MediaItem | null>(null);
     const mediaItems = (activeTarget ? messagesByUser[activeTarget.id] || [] : [])
         .map((msg) => parseMessage(msg.text))
@@ -51,23 +55,33 @@ export default function UserInfo() {
                     <span className={`profile-status ${isRoom ? "" : (activeTarget?.isOnline ? "online" : "offline")}`}>
                         {isRoom ? "Nhóm trò chuyện" : (activeTarget?.isOnline?"Đang hoạt động":"Không hoạt động")}
                     </span>
+                    {isRoom && ownerName && (
+                        <span className="room-owner">Chủ phòng: {ownerName}</span>
+                    )}
                 </div>
-                <div className="panel-quick-actions">
-                    <button className="quick-btn">
-                        <i className="fa-regular fa-bell-slash"></i>
-                        <span>Tắt thông báo</span>
-                    </button>
-                    {isRoom ? (
+                {isRoom && !isOwner && (
+                    <div className="panel-quick-actions">
                         <button className="quick-btn danger" onClick={handleLeaveRoom}>
                             <i className="fa-solid fa-right-from-bracket"></i>
                             <span>Rời nhóm</span>
                         </button>
-                        ) : (
-                        <button className="quick-btn danger">
-                            <i className="fa-solid fa-ban"></i>
-                            <span>Chặn tin nhắn</span>
-                        </button>)}
-                </div>
+                    </div>
+                )}
+                {isRoom && members.length > 0 && (
+                    <div className="panel-section">
+                        <div className="section-title">
+                            <span>Thành viên</span>
+                            <span className="count">{members.length} người</span>
+                        </div>
+                        <div className="member-list">
+                            {members.map((member) => (
+                                <div key={member} className="member-item">
+                                    <span>{member}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
                 <div className="panel-section">
                     <div className="section-title">
                         <span>Hình ảnh / Video</span>
