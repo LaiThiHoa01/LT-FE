@@ -10,6 +10,7 @@ import { initiateCall } from '../../services/callService.ts';
 import { uploadMedia } from '../../services/mediaService.ts';
 import {encodeMessage, getPreviewText, getSearchableText} from '../../utils/messageFormat.ts';
 import MessageItem from './MessageItem.tsx';
+import MediaBox, {type MediaItem} from "./MediaBox.tsx";
 // import * as repl from "node:repl";
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -45,6 +46,7 @@ export default function Conversation() {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const [reply, setReply] = useState<Message | null>(null);
+    const [previewMedia, setPreviewMedia] = useState<MediaItem | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const pickerRef = useRef<HTMLDivElement>(null);
     const emojiBtnRef = useRef<HTMLDivElement>(null);
@@ -309,6 +311,7 @@ export default function Conversation() {
                                     onCallback={activeUser.type === 0 ? () => initiateCall(activeUser.name) : undefined}
                                     onReply={setReply}
                                     onDelete={handleDelete}
+                                    onPreview={setPreviewMedia}
                                 />
                             </div>
                         );
@@ -368,6 +371,7 @@ export default function Conversation() {
                     </div>
                 </div>
             </div>
+            <MediaBox media={previewMedia} onClose={() => setPreviewMedia(null)} />
         </>
     )
 }

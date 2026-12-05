@@ -4,6 +4,8 @@ import {useAppDispatch, useAppSelector} from "../../store/store.ts";
 import {closeInfo} from "../../store/slices/chatSlice.ts";
 import {sendOutRoom} from "../../services/roomService.ts";
 import {parseMessage} from "../../utils/messageFormat.ts";
+import {useState} from "react";
+import MediaBox, {type MediaItem} from "./MediaBox.tsx";
 
 export default function UserInfo() {
     const dispatch = useAppDispatch();
@@ -13,9 +15,10 @@ export default function UserInfo() {
     const userName = activeTarget?.name || "User";
     const userImg = activeTarget?.img || defaultAvatar;
     const isRoom = activeTarget?.type === 1;
-    const mediaImages = (activeTarget ? messagesByUser[activeTarget.id] || [] : [])
+    const [previewMedia, setPreviewMedia] = useState<MediaItem | null>(null);
+    const mediaItems = (activeTarget ? messagesByUser[activeTarget.id] || [] : [])
         .map((msg) => parseMessage(msg.text))
-        .filter((payload): payload is { t: 'img'; url: string } => payload?.t === 'img');
+        .filter((payload): payload is MediaItem => payload?.t === 'img' || payload?.t === 'video');
     const handleLeaveRoom = () => {
         if (!activeTarget) return;
         const confirmLeave = window.confirm(`Bạn có chắc muốn rời nhóm "${activeTarget.name}" không?`);
@@ -27,6 +30,7 @@ export default function UserInfo() {
         }
     };
     return (
+        <>
         <div className="chat-info-panel">
             <div className="panel-header">
                 <h3>Thông tin hội thoại</h3>
@@ -66,35 +70,42 @@ export default function UserInfo() {
                 </div>
                 <div className="panel-section">
                     <div className="section-title">
-                        <span>Hình ảnh / Media</span>
-                        <span className="count">{mediaImages.length} ảnh</span>
+                        <span>Hình ảnh / Video</span>
+                        <span className="count">{mediaItems.length} mục</span>
                     </div>
-                    {mediaImages.length > 0 ? (
+                    {mediaItems.length > 0 ? (
                         <div className="media-grid">
-                            {mediaImages.map((item, idx) => (
-                                <a key={`${item.url}-${idx}`} href={item.url} target="_blank" rel="noreferrer">
-                                    <img src={item.url} alt={`Media ${idx + 1}`} loading="lazy" />
-                                </a>
-                            ))}
+                            {mediaItems.map((item, idx) =>
+                                item.t === 'img' ? (
+                                    <img
+                                        key={`${item.url}-${idx}`}
+                                        src={item.url}
+                                        alt={`Media ${idx + 1}`}
+                                        loading="lazy"
+                                        onClick={() => setPreviewMedia(item)}
+                                    />
+                                ) : (
+                                    <div
+                                        key={`${item.url}-${idx}`}
+                                        className="media-video-thumb"
+                                        onClick={() => setPreviewMedia(item)}
+                                    >
+                                        <video src={item.url} preload="metadata" muted />
+                                        <i className="fa-solid fa-play media-play-icon"></i>
+                                    </div>
+                                )
+                            )}
                         </div>
                     ) : (
                         <div className="empty-state">
                             <i className="fa-regular fa-image"></i>
-                            <span>Chưa có hình ảnh nào</span>
+                            <span>Chưa có ảnh hoặc video nào</span>
                         </div>
                     )}
                 </div>
-                <div className="panel-section">
-                    <div className="section-title">
-                        <span>Tài liệu đã chia sẻ</span>
-                        <span className="count">0 file</span>
-                    </div>
-                    <div className="empty-state">
-                        <i className="fa-regular fa-folder-open"></i>
-                        <span>Chưa có tài liệu nào</span>
-                    </div>
-                </div>
             </div>
         </div>
+    <MediaBox media={previewMedia} onClose={() => setPreviewMedia(null)} />
+    </>
     );
 }

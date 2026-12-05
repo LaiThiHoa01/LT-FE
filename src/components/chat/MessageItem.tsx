@@ -1,6 +1,7 @@
 import type { Message } from '../../types/chat';
 import { parseMessage } from '../../utils/messageFormat';
 import ReactMarkdown from 'react-markdown';
+import type {MediaItem} from "./MediaBox.tsx";
 
 interface MessageItemProps {
     msg: Message;
@@ -10,9 +11,10 @@ interface MessageItemProps {
     onCallback?: () => void;
     onReply?: (msg: Message) => void;
     onDelete?: (msg: Message) => void;
+    onPreview?: (media: MediaItem) => void;
 }
 
-export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply,onDelete,onCallback }: MessageItemProps) {
+export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRef, onReply,onDelete, onCallback, onPreview}: MessageItemProps) {
     const payload = parseMessage(msg.text);
     if (payload?.t === 'call') {
         const isMissed = payload.status === 'missed';
@@ -44,11 +46,12 @@ export default function MessageItem({ msg, isRoom, isHighlighted = false, itemRe
                 <div className="sender-name">{msg.senderId}</div>
             )}
             {payload?.t === 'img' ? (
-                <a href={payload.url} target="_blank" rel="noreferrer" className="chat-media-link">
-                    <img src={payload.url} alt="Hình ảnh" className="chat-media-img" loading="lazy" />
-                </a>
+                    <img src={payload.url} alt="Hình ảnh" className="chat-media-img" loading="lazy" onClick={()=> onPreview?.(payload)}/>
             ) : payload?.t === 'video' ? (
-                <video src={payload.url} controls preload="metadata" className="chat-media-video" />
+                <div className="chat-media-video-wrap" onClick={() => onPreview?.(payload)}>
+                    <video src={payload.url} preload="metadata" muted className="chat-media-video"/>
+                    <i className="fa-solid fa-play chat-video-play-icon"></i>
+                </div>
             ) : payload?.t == 'rich'?(
                 <div className="mess-text">
                     <ReactMarkdown>{payload.markdown}</ReactMarkdown>
