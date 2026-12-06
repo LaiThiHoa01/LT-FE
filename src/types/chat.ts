@@ -18,6 +18,8 @@ export interface Message {
 export interface UserItem extends ChatUser {
     lastMessage?: string;
     time?: string;
+    owner?: string;
+    members?: string[];
 }
 export interface ChatState {
     users: UserItem[];

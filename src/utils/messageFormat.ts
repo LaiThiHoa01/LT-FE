@@ -3,6 +3,7 @@ const PREFIX = '__chat__:';
 export type ChatPayload =
     | { t: 'img'; url: string }
     | { t: 'video'; url: string }
+    | { t: 'audio'; url: string }
     | { t: 'rich'; html: string; text: string }
     | { t: 'reply'; toId: string; toUser: string; quote: string; text: string; html?: string }
     | { t: 'recall'; targetId: string }
@@ -38,6 +39,8 @@ export function getPreviewText(raw?: string): string {
             return '[Hình ảnh]';
         case 'video':
             return '[Video]';
+        case 'audio':
+            return '[Tin nhắn thoại]';
         case 'rich':
             return payload.text;
         case 'reply':

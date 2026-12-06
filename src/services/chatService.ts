@@ -1,6 +1,6 @@
 import {sendJsonMessage} from "./websocketService.ts"
 import type {ChatType, Message, RoomUserItem} from "../types/chat.ts";
-import {addMessage, addRoom, getConversationId, setMessages, setOnlineStatus, setUserlist} from "../store/slices/chatSlice.ts";
+import {addMessage, addRoom, getConversationId, setMessages, setOnlineStatus, setRoomInfo, setUserlist} from "../store/slices/chatSlice.ts";
 import {store} from "../store/store.ts";
 import {isRoomLeft} from "./roomService.ts";
 import {handleCallSignal, isCallSignal} from "./callService.ts";
@@ -219,13 +219,17 @@ export function handleChatUser(response: any ){
             const chatList = Array.isArray(chatData) ? chatData : [];
             const fallbackTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
             const messages: Message[] = chatList
-                .map((item: any) => ({
-                    id: String(item.id || Date.now()),
-                    senderId: item.name,
-                    text: decodeEmoji(item.mes),
-                    time: add7Hours(item.createAt).time || item.createAt || fallbackTime,
-                    isMe: item.name === myUsername,
-                }))
+                .map((item: any) => {
+                    const { time, date } = add7Hours(item.createAt);
+                    return {
+                        id: String(item.id || Date.now()),
+                        senderId: item.name,
+                        text: decodeEmoji(item.mes),
+                        time: time || item.createAt || fallbackTime,
+                        date,
+                        isMe: item.name === myUsername,
+                    };
+                })
                 .sort((a, b) => Number(a.id) - Number(b.id));
             const conversationId = getConversationId(roomName, 1);
             const visibleMess = hideMessDelete(
@@ -234,11 +238,21 @@ export function handleChatUser(response: any ){
                 conversationId
             );
             store.dispatch(addRoom(roomName));
+            const owner = typeof raw.own === "string" ? raw.own : typeof raw.owner === "string" ? raw.owner : undefined;
+            const ownerKey = owner?.trim().toLowerCase();
+            const rawMembers = raw.userList || raw.user;
+            const members = Array.isArray(rawMembers)
+                ? Array.from(new Set(
+                    rawMembers
+                        .map((u: any) => (typeof u === "string" ? u : u?.name))
+                        .filter((name: unknown): name is string => Boolean(name && typeof name === "string"))
+                        .filter((name) => !ownerKey || name.trim().toLowerCase() !== ownerKey)
+                ))
+                : undefined;
+            if (owner || members) {
+                store.dispatch(setRoomInfo({ name: roomName, owner, members }));
+            }
             store.dispatch(setMessages({ conversationId, messages: visibleMess }));
-            // store.dispatch(setMessages({
-            //     conversationId: getConversationId(roomName, 1),
-            //     messages,
-            // }));
             break;
         }
         case "GET_PEOPLE_CHAT_MES": {
