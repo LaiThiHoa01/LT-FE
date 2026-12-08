@@ -14,7 +14,7 @@ import MediaBox, {type MediaItem} from "./MediaBox.tsx";
 import {saveIDDelete} from "../../utils/deleteMes.ts";
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
-import EditorToolbar, { formats } from "./EditorToolbar.tsx";
+import  { formats } from "./EditorToolbar.tsx";
 // import * as repl from "node:repl";
 
 const DAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -76,15 +76,13 @@ export default function Conversation() {
         }
     }, []);
     const quillModules = useMemo(() => ({
-        toolbar: {
-            container: "#toolbar",
-            handlers: {
-                font: (value: string | false) => applyFormat("font", value),
-                size: (value: string | false) => applyFormat("size", value),
-                color: (value: string | false) => applyFormat("color", value),
-                background: (value: string | false) => applyFormat("background", value)
-            }
-        }
+        toolbar: [
+            [{ font: ["arial", "comic-sans", "courier-new", "georgia", "helvetica", "lucida"] }],
+            [{ size: ["extra-small", "small", "medium", "large"] }],
+            ["bold", "italic", "underline", "strike"],
+            [{ color: [] }, { background: [] }],
+            ["link"]
+        ]
     }), [applyFormat]);
 
     const activeConversationId = useAppSelector((state) => state.chat.activeConversationId);
@@ -473,9 +471,8 @@ export default function Conversation() {
                     </button>
                     <div className="reply-main">
                         {showToolbar?(<div className="text-editor format-open">
-                            <EditorToolbar />
                             <ReactQuill ref={quillRef}
-                                        onKeyDown={(e)=>{if(e.key == "Enter"){
+                                        onKeyDown={(e)=>{if(e.key == "Enter" && !e.shiftKey){
                                             e.preventDefault();
                                             sendMessage();
                                         }}}

@@ -39,7 +39,6 @@ export const formats = [
     "strike",
     "color",
     "background",
-    "list",
     "link"
 ];
 
@@ -69,11 +68,6 @@ export const QuillToolbar = () => (
             <button className="ql-italic" />
             <button className="ql-underline" />
             <button className="ql-strike" />
-        </span>
-
-        <span className="ql-formats">
-            <button className="ql-list" value="ordered" />
-            <button className="ql-list" value="bullet" />
         </span>
 
         <span className="ql-formats">
