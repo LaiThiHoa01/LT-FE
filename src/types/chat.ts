@@ -26,6 +26,7 @@ export interface ChatState {
     activeConversationId: string | null;
     activeTarget: UserItem | null;
     messagesByUser: Record<string, Message[]>;
+    hasMoreByUser: Record<string, boolean>;
     isInfoOpen: boolean;
 }
 export interface RoomUserItem{

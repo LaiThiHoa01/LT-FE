@@ -1,6 +1,6 @@
 import './chat.css'
 import avatarImg from '../../assets/woman_7185906.png'
-import {type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {type ChangeEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import EmojiPicker from "emoji-picker-react";
 import { useAppDispatch, useAppSelector } from '../../store/store';
 import {addMessage, deleMessage, toggleInfo} from '../../store/slices/chatSlice';
@@ -53,7 +53,10 @@ export default function Conversation() {
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [matchIndex, setMatchIndex] = useState(0);
+    const [page, setPage] = useState(1);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const messageListRef = useRef<HTMLDivElement>(null);
+    const prevHeightRef = useRef(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const [reply, setReply] = useState<Message | null>(null);
@@ -88,6 +91,7 @@ export default function Conversation() {
     const activeConversationId = useAppSelector((state) => state.chat.activeConversationId);
     const users = useAppSelector((state) => state.chat.users);
     const messagesByUser = useAppSelector((state) => state.chat.messagesByUser);
+    const hasMoreByUser = useAppSelector((state) => state.chat.hasMoreByUser);
     const isInfoOpen = useAppSelector((state)=> state.chat.isInfoOpen);
     const activeUser = users.find((u) => u.id === activeConversationId) || users[0];
     const currentUserName = activeUser?.name || "User";
@@ -96,6 +100,7 @@ export default function Conversation() {
         () => (activeUser ? messagesByUser[activeUser.id] : []) || [],
         [activeUser, messagesByUser]
     );
+    const hasMore = activeUser ? Boolean(hasMoreByUser[activeUser.id]) : false;
     const matchedIds = useMemo(() => findMatchedIds(messages, searchQuery), [messages, searchQuery]);
     const activeMatchIndex = matchedIds.length > 0 ? Math.min(matchIndex, matchedIds.length - 1) : 0;
     const activeMatchId = isSearchOpen && matchedIds.length > 0 ? matchedIds[activeMatchIndex] : null;
@@ -106,7 +111,8 @@ export default function Conversation() {
             : '0/0';
 
     const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        const el = messageListRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
     };
     // function addMark(mark: string) {
     //     const input = inputRef.current;
@@ -122,11 +128,30 @@ export default function Conversation() {
     //     const right = inputText.slice(end);
     //     setInputText(left+mark+select+mark+right);
     // }
-    useEffect(() => {
-        if (!isSearchOpen) {
+    const handleMessageScroll = () => {
+        const el = messageListRef.current;
+        if (!el || !activeUser || !hasMore || prevHeightRef.current > 0 || el.scrollTop > 60) return;
+        const nextPage = page + 1;
+        if (sendGetPeopleMessages(activeUser.name, nextPage, activeUser.type)) {
+            prevHeightRef.current = el.scrollHeight;
+            setPage(nextPage);
+        }
+    };
+
+    const lastMessageId = messages[messages.length - 1]?.id;
+    useLayoutEffect(() => {
+        const el = messageListRef.current;
+        if (el && prevHeightRef.current > 0) {
+            el.scrollTop += el.scrollHeight - prevHeightRef.current;
+            prevHeightRef.current = 0;
+        }
+    }, [messages, hasMore]);
+
+    useLayoutEffect(() => {
+        if (!isSearchOpen && prevHeightRef.current === 0) {
             scrollToBottom();
         }
-    }, [messages, isSearchOpen]);
+    }, [activeUser?.id, lastMessageId, isSearchOpen]);
 
     useEffect(() => {
         if (isSearchOpen && activeMatchId) {
@@ -135,6 +160,8 @@ export default function Conversation() {
     }, [isSearchOpen, activeMatchId]);
 
     useEffect(() => {
+        setPage(1);
+        prevHeightRef.current = 0;
         setIsSearchOpen(false);
         setSearchQuery("");
         setMatchIndex(0);
@@ -389,7 +416,7 @@ export default function Conversation() {
                         </button>
                     </div>
                 )}
-                <div className="message-list">
+                <div ref={messageListRef} className="message-list" onScroll={handleMessageScroll}>
                     {messages.map((msg, idx) => {
                         const showSeparator = idx === 0 || msg.date !== messages[idx - 1].date;
                         return (
