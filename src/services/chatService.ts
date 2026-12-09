@@ -100,6 +100,12 @@ export function sendChatMessage(to: string, mes: string, type: "people" | "room"
     });
 }
 let lastRequested: { name: string; type: ChatType; page: number; time: number } | null = null;
+export function getVNDate(d = new Date()): string {
+    return new Date(d.getTime() + 7 * 3600000).toISOString().slice(0, 10);
+}
+function isSameUser(a?: string | null, b?: string | null): boolean {
+    return Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
+}
 function add7Hours(createAt?: string) {
     const d = createAt ? new Date(createAt.trim().replace(" ", "T").replace(/Z?$/, "Z")) : null;
     if (!d || isNaN(d.getTime())) return { date: "", time: "" };
@@ -189,7 +195,7 @@ export function handleChatUser(response: any ){
             const data = response.data;
             if (!data) break;
             const myUsername = localStorage.getItem("username");
-            const isMe = myUsername && data.name && data.name.trim().toLowerCase() === myUsername.trim().toLowerCase();
+            const isMe = isSameUser(data.name, myUsername);
             const isRoom = data.type === "room" || data.type === 1 || data.type === "1";
             const partnerName = isRoom ? data.to : (isMe? data.to : data.name)
             if(!partnerName || (isRoom && isRoomLeft(partnerName))) break;
@@ -205,6 +211,7 @@ export function handleChatUser(response: any ){
                 senderId: data.name,
                 text: decodeEmoji(data.mes),
                 time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                date: getVNDate(),
                 isMe: false,
             };
             store.dispatch(addMessage({ conversationId, message: newMsg }));
@@ -228,7 +235,7 @@ export function handleChatUser(response: any ){
                         text: decodeEmoji(item.mes),
                         time: time || item.createAt || fallbackTime,
                         date,
-                        isMe: item.name === myUsername,
+                        isMe: isSameUser(item.name, myUsername),
                     };
                 })
                 .sort((a, b) => Number(a.id) - Number(b.id));
@@ -264,7 +271,7 @@ export function handleChatUser(response: any ){
             const rawList: any[] = Array.isArray(raw) ? raw : (raw?.chatData || raw?.chatMess || []);
             let partnerName = (!Array.isArray(raw) && raw?.name) || currentChatTarget?.name;
             if (!partnerName && rawList.length > 0) {
-                partnerName = isRoom ? rawList[0].to : (rawList[0].name === myUsername ? rawList[0].to : rawList[0].name);
+                partnerName = isRoom ? rawList[0].to : (isSameUser(rawList[0].name, myUsername) ? rawList[0].to : rawList[0].name);
             }
             if (!partnerName || (isRoom && isRoomLeft(partnerName))) break;
             const conversationId = getConversationId(partnerName, isRoom ? 1 : 0);

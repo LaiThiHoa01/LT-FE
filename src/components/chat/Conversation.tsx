@@ -5,7 +5,7 @@ import EmojiPicker from "emoji-picker-react";
 import { useAppDispatch, useAppSelector } from '../../store/store';
 import {addMessage, deleMessage, toggleInfo} from '../../store/slices/chatSlice';
 import type { Message } from '../../types/chat';
-import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
+import { getVNDate, sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
 import { initiateCall } from '../../services/callService.ts';
 import { startRecording, stopRecording, uploadMedia } from '../../services/mediaService.ts';
 import {encodeMessage, getPreviewText, getSearchableText} from '../../utils/messageFormat.ts';
@@ -23,11 +23,8 @@ function textHtml (text: string):string{
     return txt ? `<p>${txt}</p>` : "";
 }
 function getDateLabel(dateStr: string): string {
-    const today = new Date();
-    const todayStr = today.toISOString().slice(0, 10);
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().slice(0, 10);
+    const todayStr = getVNDate();
+    const yesterdayStr = getVNDate(new Date(Date.now() - 86400000));
     if (!dateStr || dateStr === todayStr) return 'Hôm nay';
     if (dateStr === yesterdayStr) return 'Hôm qua';
     const d = new Date(dateStr);
@@ -93,6 +90,7 @@ export default function Conversation() {
     const messagesByUser = useAppSelector((state) => state.chat.messagesByUser);
     const hasMoreByUser = useAppSelector((state) => state.chat.hasMoreByUser);
     const isInfoOpen = useAppSelector((state)=> state.chat.isInfoOpen);
+    const isInCall = useAppSelector((state) => state.audio.status !== 'idle');
     const activeUser = users.find((u) => u.id === activeConversationId) || users[0];
     const currentUserName = activeUser?.name || "User";
     const currentUserImg = activeUser?.img ||  avatarImg;
@@ -204,7 +202,7 @@ export default function Conversation() {
             senderId: myUsername,
             text: rawText,
             time: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-            date: new Date().toISOString().slice(0, 10),
+            date: getVNDate(),
             isMe: true,
             status: isSent ? 'sent' : 'failed'
         };
@@ -362,12 +360,12 @@ export default function Conversation() {
                     </div>
                     <div className="heading-right">
                         {activeUser.type === 0 && (
-                            <button type="button" className="info-toggle-btn" onClick={() => initiateCall(activeUser.name)}>
+                            <button type="button" className="info-toggle-btn" disabled={isInCall} onClick={() => initiateCall(activeUser.name)}>
                                 <i className="fa-solid fa-phone"></i>
                             </button>
                         )}
                         {activeUser.type === 0 && (
-                            <button type="button" className="info-toggle-btn" onClick={() => initiateCall(activeUser.name, true)}>
+                            <button type="button" className="info-toggle-btn" disabled={isInCall} onClick={() => initiateCall(activeUser.name, true)}>
                                 <i className="fa-solid fa-video"></i>
                             </button>
                         )}
@@ -431,7 +429,7 @@ export default function Conversation() {
                                     isRoom={activeUser.type === 1}
                                     isHighlighted={activeMatchId === msg.id}
                                     itemRef={(el) => { messageRefs.current[msg.id] = el; }}
-                                    onCallback={activeUser.type === 0 ? () => initiateCall(activeUser.name) : undefined}
+                                    onCallback={!isInCall && activeUser.type === 0 ? () => initiateCall(activeUser.name) : undefined}
                                     onReply={setReply}
                                     onDelete={handleDelete}
                                     onPreview={setPreviewMedia}

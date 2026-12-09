@@ -63,7 +63,7 @@ function handleCreateRoom(event: SubmitEvent<HTMLFormElement>) {
         const targetUser = addUsername.trim();
         const myUsername = localStorage.getItem("username");
         if (!targetUser || isChecking) return;
-        if (targetUser === myUsername) {
+        if (myUsername && targetUser.toLowerCase() === myUsername.trim().toLowerCase()) {
             setAddUserError("Bạn không thể tự kết bạn với chính mình!");
             return;
         }
