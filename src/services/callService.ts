@@ -29,7 +29,7 @@ export function subscribeCallStreams(listener: typeof streamListener) {
 export function startSpeakingCheck(onSpeaking: (speaking: boolean) => void) {
     stopSpeakingCheck();
     speakingTimer = setInterval(() => {
-        const level = pc?.getReceivers()[0]?.getSynchronizationSources()[0]?.audioLevel ?? 0;
+        const level = pc?.getReceivers().find((r) => r.track?.kind === "audio")?.getSynchronizationSources()[0]?.audioLevel ?? 0;
         onSpeaking(level > 0.02);
     }, 150);
 }
@@ -130,7 +130,7 @@ function saveCallLog() {
             senderId: localStorage.getItem("username") || "me",
             text,
             time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            date: new Date().toISOString().slice(0, 10),
+            date: new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10),
             isMe: true,
         },
     }));
@@ -155,6 +155,7 @@ function resetCall() {
     store.dispatch(endCall());
 }
 export function initiateCall(peerUsername: string, isVideo = false) {
+    if (store.getState().audio.status !== "idle") return;
     isCaller = true;
     store.dispatch(setVideoCall(isVideo));
     sendSignal(peerUsername, { type: "call-request", isVideo });
@@ -209,12 +210,23 @@ async function processCallSignal(fromUser: string, rawMessage: string) {
         chunkBuffers.delete(signal.id);
         signal = JSON.parse(entry.parts.join(""));
     }
+    const { status, peerUsername } = store.getState().audio;
     if (signal.type === "call-request") {
+        if (status !== "idle") {
+            sendSignal(fromUser, { type: "call-busy" });
+            return;
+        }
         pendingIce = [];
         chunkBuffers.clear();
         hasAccepted = false;
         store.dispatch(setVideoCall(Boolean(signal.isVideo)));
         store.dispatch(receiveCall(fromUser));
+        return;
+    }
+    if (!peerUsername || peerUsername.trim().toLowerCase() !== fromUser.trim().toLowerCase()) return;
+    if (signal.type === "call-busy") {
+        resetCall();
+        window.alert(`${fromUser} đang trong cuộc gọi khác.`);
     } else if (signal.type === "call-accept") {
         if (pc || store.getState().audio.status !== "calling") return;
         const conn = await createPeer(fromUser);

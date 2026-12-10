@@ -1,11 +1,11 @@
 import './chat.css'
 import avatarImg from '../../assets/woman_7185906.png'
-import {type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {type ChangeEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import EmojiPicker from "emoji-picker-react";
 import { useAppDispatch, useAppSelector } from '../../store/store';
 import {addMessage, deleMessage, toggleInfo} from '../../store/slices/chatSlice';
 import type { Message } from '../../types/chat';
-import { sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
+import { getVNDate, sendChatMessage, sendGetPeopleMessages } from '../../services/chatService.ts';
 import { initiateCall } from '../../services/callService.ts';
 import { startRecording, stopRecording, uploadMedia } from '../../services/mediaService.ts';
 import {encodeMessage, getPreviewText, getSearchableText} from '../../utils/messageFormat.ts';
@@ -23,11 +23,8 @@ function textHtml (text: string):string{
     return txt ? `<p>${txt}</p>` : "";
 }
 function getDateLabel(dateStr: string): string {
-    const today = new Date();
-    const todayStr = today.toISOString().slice(0, 10);
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().slice(0, 10);
+    const todayStr = getVNDate();
+    const yesterdayStr = getVNDate(new Date(Date.now() - 86400000));
     if (!dateStr || dateStr === todayStr) return 'Hôm nay';
     if (dateStr === yesterdayStr) return 'Hôm qua';
     const d = new Date(dateStr);
@@ -53,7 +50,10 @@ export default function Conversation() {
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [matchIndex, setMatchIndex] = useState(0);
+    const [page, setPage] = useState(1);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const messageListRef = useRef<HTMLDivElement>(null);
+    const prevHeightRef = useRef(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const [reply, setReply] = useState<Message | null>(null);
@@ -88,7 +88,9 @@ export default function Conversation() {
     const activeConversationId = useAppSelector((state) => state.chat.activeConversationId);
     const users = useAppSelector((state) => state.chat.users);
     const messagesByUser = useAppSelector((state) => state.chat.messagesByUser);
+    const hasMoreByUser = useAppSelector((state) => state.chat.hasMoreByUser);
     const isInfoOpen = useAppSelector((state)=> state.chat.isInfoOpen);
+    const isInCall = useAppSelector((state) => state.audio.status !== 'idle');
     const activeUser = users.find((u) => u.id === activeConversationId) || users[0];
     const currentUserName = activeUser?.name || "User";
     const currentUserImg = activeUser?.img ||  avatarImg;
@@ -96,6 +98,7 @@ export default function Conversation() {
         () => (activeUser ? messagesByUser[activeUser.id] : []) || [],
         [activeUser, messagesByUser]
     );
+    const hasMore = activeUser ? Boolean(hasMoreByUser[activeUser.id]) : false;
     const matchedIds = useMemo(() => findMatchedIds(messages, searchQuery), [messages, searchQuery]);
     const activeMatchIndex = matchedIds.length > 0 ? Math.min(matchIndex, matchedIds.length - 1) : 0;
     const activeMatchId = isSearchOpen && matchedIds.length > 0 ? matchedIds[activeMatchIndex] : null;
@@ -106,7 +109,8 @@ export default function Conversation() {
             : '0/0';
 
     const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        const el = messageListRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
     };
     // function addMark(mark: string) {
     //     const input = inputRef.current;
@@ -122,11 +126,30 @@ export default function Conversation() {
     //     const right = inputText.slice(end);
     //     setInputText(left+mark+select+mark+right);
     // }
-    useEffect(() => {
-        if (!isSearchOpen) {
+    const handleMessageScroll = () => {
+        const el = messageListRef.current;
+        if (!el || !activeUser || !hasMore || prevHeightRef.current > 0 || el.scrollTop > 60) return;
+        const nextPage = page + 1;
+        if (sendGetPeopleMessages(activeUser.name, nextPage, activeUser.type)) {
+            prevHeightRef.current = el.scrollHeight;
+            setPage(nextPage);
+        }
+    };
+
+    const lastMessageId = messages[messages.length - 1]?.id;
+    useLayoutEffect(() => {
+        const el = messageListRef.current;
+        if (el && prevHeightRef.current > 0) {
+            el.scrollTop += el.scrollHeight - prevHeightRef.current;
+            prevHeightRef.current = 0;
+        }
+    }, [messages, hasMore]);
+
+    useLayoutEffect(() => {
+        if (!isSearchOpen && prevHeightRef.current === 0) {
             scrollToBottom();
         }
-    }, [messages, isSearchOpen]);
+    }, [activeUser?.id, lastMessageId, isSearchOpen]);
 
     useEffect(() => {
         if (isSearchOpen && activeMatchId) {
@@ -135,6 +158,8 @@ export default function Conversation() {
     }, [isSearchOpen, activeMatchId]);
 
     useEffect(() => {
+        setPage(1);
+        prevHeightRef.current = 0;
         setIsSearchOpen(false);
         setSearchQuery("");
         setMatchIndex(0);
@@ -177,7 +202,7 @@ export default function Conversation() {
             senderId: myUsername,
             text: rawText,
             time: new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}),
-            date: new Date().toISOString().slice(0, 10),
+            date: getVNDate(),
             isMe: true,
             status: isSent ? 'sent' : 'failed'
         };
@@ -335,12 +360,12 @@ export default function Conversation() {
                     </div>
                     <div className="heading-right">
                         {activeUser.type === 0 && (
-                            <button type="button" className="info-toggle-btn" onClick={() => initiateCall(activeUser.name)}>
+                            <button type="button" className="info-toggle-btn" disabled={isInCall} onClick={() => initiateCall(activeUser.name)}>
                                 <i className="fa-solid fa-phone"></i>
                             </button>
                         )}
                         {activeUser.type === 0 && (
-                            <button type="button" className="info-toggle-btn" onClick={() => initiateCall(activeUser.name, true)}>
+                            <button type="button" className="info-toggle-btn" disabled={isInCall} onClick={() => initiateCall(activeUser.name, true)}>
                                 <i className="fa-solid fa-video"></i>
                             </button>
                         )}
@@ -389,7 +414,7 @@ export default function Conversation() {
                         </button>
                     </div>
                 )}
-                <div className="message-list">
+                <div ref={messageListRef} className="message-list" onScroll={handleMessageScroll}>
                     {messages.map((msg, idx) => {
                         const showSeparator = idx === 0 || msg.date !== messages[idx - 1].date;
                         return (
@@ -404,7 +429,7 @@ export default function Conversation() {
                                     isRoom={activeUser.type === 1}
                                     isHighlighted={activeMatchId === msg.id}
                                     itemRef={(el) => { messageRefs.current[msg.id] = el; }}
-                                    onCallback={activeUser.type === 0 ? () => initiateCall(activeUser.name) : undefined}
+                                    onCallback={!isInCall && activeUser.type === 0 ? () => initiateCall(activeUser.name) : undefined}
                                     onReply={setReply}
                                     onDelete={handleDelete}
                                     onPreview={setPreviewMedia}

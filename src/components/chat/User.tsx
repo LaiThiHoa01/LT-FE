@@ -6,7 +6,7 @@ import { getPreviewText } from "../../utils/messageFormat";
 export default function User({user, isSelected}: { user: UserItem; isSelected?: boolean }) {
     const formatTime = (timeString?: string) => {
         if (!timeString) return "";
-        const actionTime = new Date(timeString.replace(" ", "T")).getTime();
+        const actionTime = new Date(timeString.trim().replace(" ", "T").replace(/Z?$/, "Z")).getTime();
 
         if (isNaN(actionTime)) return "";
         const now = Date.now();

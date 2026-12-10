@@ -10,6 +10,7 @@ const initialState: ChatState = {
     activeConversationId: null,
     activeTarget: null,
     messagesByUser: {},
+    hasMoreByUser: {},
     isInfoOpen: false,
 };
 function selectConversation(state: ChatState, id: string) {
@@ -55,6 +56,7 @@ const chatSlice = createSlice({
             const id = getConversationId(roomName, 1);
             state.users = state.users.filter(user => user.id !== id && !(user.name.trim() === roomName && user.type === 1));
             delete state.messagesByUser[id];
+            delete state.hasMoreByUser[id];
             if (state.activeConversationId === id || (state.activeTarget?.name.trim() === roomName && state.activeTarget?.type === 1)) {
                 const nextUser = state.users[0] ?? null;
                 if (nextUser) {
@@ -70,6 +72,7 @@ const chatSlice = createSlice({
             state.activeConversationId = null;
             state.activeTarget = null;
             state.messagesByUser = {};
+            state.hasMoreByUser = {};
             state.isInfoOpen = false;
         },
         setActiveConversation: (state, action: PayloadAction<string>) => {
@@ -97,7 +100,9 @@ const chatSlice = createSlice({
                     members: previous?.members,
                 };
             });
-            state.users = newUsers;
+            const serverUserKeys = new Set(newUsers.filter(u => u.type === 0).map(u => u.name.trim().toLowerCase()));
+            const localOnlyUsers = prevUsers.filter(u => u.type === 0 && !serverUserKeys.has(u.name.trim().toLowerCase()));
+            state.users = [...localOnlyUsers, ...newUsers];
             // for (const prev of prevUsers) {
             //     if (prev.type === 1 && !state.users.some(u => u.id === prev.id)) {
             //         state.users.unshift(prev);
@@ -123,8 +128,9 @@ const chatSlice = createSlice({
         addConnectUser: (state, action: PayloadAction<string>) => {
             const name = action.payload.trim();
             if(!name) return;
-            const id = getConversationId(name, 0);
-            if(!state.users.some(user => user.id === id)) {
+            const existing = state.users.find(user => user.type === 0 && user.name.trim().toLowerCase() === name.toLowerCase());
+            const id = existing?.id ?? getConversationId(name, 0);
+            if (!existing) {
                 state.users.unshift({
                     id,
                     name,
@@ -172,9 +178,10 @@ const chatSlice = createSlice({
                 state.users.unshift(targetUser);
             }
         },
-        setMessages: (state, action: PayloadAction<{ conversationId: string; messages: Message[] }>) => {
-             const { conversationId, messages } = action.payload;
-             state.messagesByUser[conversationId] = messages;
+        setMessages: (state, action: PayloadAction<{ conversationId: string; messages: Message[]; hasMore?: boolean }>) => {
+            const { conversationId, messages, hasMore = false } = action.payload;
+            state.messagesByUser[conversationId] = messages;
+            state.hasMoreByUser[conversationId] = hasMore;
             if (messages.length > 0) {
                 const lastMsg = messages[messages.length - 1];
                 const user = state.users.find(u => u.id === conversationId);
@@ -182,6 +189,13 @@ const chatSlice = createSlice({
                     user.lastMessage = lastMsg.text;
                 }
             }
+        },
+        prependMessages: (state, action: PayloadAction<{ conversationId: string; messages: Message[]; hasMore?: boolean }>) => {
+            const { conversationId, messages, hasMore = false } = action.payload;
+            const current = state.messagesByUser[conversationId] ?? [];
+            const existingIds = new Set(current.map(m => m.id));
+            state.messagesByUser[conversationId] = [...messages.filter(m => !existingIds.has(m.id)), ...current];
+            state.hasMoreByUser[conversationId] = hasMore;
         },
         toggleInfo: (state) => { 
             state.isInfoOpen = !state.isInfoOpen; 
@@ -206,5 +220,5 @@ const chatSlice = createSlice({
     },
 });
 
-export const {addRoom, setRoomInfo, removeRoom, resetChat, setActiveConversation,setActiveTarget, setUserlist, setOnlineStatus,addConnectUser, addMessage, toggleInfo, closeInfo, openInfo,setMessages, deleMessage, } = chatSlice.actions;
+export const {addRoom, setRoomInfo, removeRoom, resetChat, setActiveConversation,setActiveTarget, setUserlist, setOnlineStatus,addConnectUser, addMessage, toggleInfo, closeInfo, openInfo,setMessages, prependMessages, deleMessage, } = chatSlice.actions;
 export default chatSlice.reducer;
