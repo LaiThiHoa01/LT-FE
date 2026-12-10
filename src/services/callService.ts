@@ -29,7 +29,7 @@ export function subscribeCallStreams(listener: typeof streamListener) {
 export function startSpeakingCheck(onSpeaking: (speaking: boolean) => void) {
     stopSpeakingCheck();
     speakingTimer = setInterval(() => {
-        const level = pc?.getReceivers()[0]?.getSynchronizationSources()[0]?.audioLevel ?? 0;
+        const level = pc?.getReceivers().find((r) => r.track?.kind === "audio")?.getSynchronizationSources()[0]?.audioLevel ?? 0;
         onSpeaking(level > 0.02);
     }, 150);
 }

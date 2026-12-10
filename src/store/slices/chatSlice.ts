@@ -100,7 +100,9 @@ const chatSlice = createSlice({
                     members: previous?.members,
                 };
             });
-            state.users = newUsers;
+            const serverUserKeys = new Set(newUsers.filter(u => u.type === 0).map(u => u.name.trim().toLowerCase()));
+            const localOnlyUsers = prevUsers.filter(u => u.type === 0 && !serverUserKeys.has(u.name.trim().toLowerCase()));
+            state.users = [...localOnlyUsers, ...newUsers];
             // for (const prev of prevUsers) {
             //     if (prev.type === 1 && !state.users.some(u => u.id === prev.id)) {
             //         state.users.unshift(prev);
@@ -126,8 +128,9 @@ const chatSlice = createSlice({
         addConnectUser: (state, action: PayloadAction<string>) => {
             const name = action.payload.trim();
             if(!name) return;
-            const id = getConversationId(name, 0);
-            if(!state.users.some(user => user.id === id)) {
+            const existing = state.users.find(user => user.type === 0 && user.name.trim().toLowerCase() === name.toLowerCase());
+            const id = existing?.id ?? getConversationId(name, 0);
+            if (!existing) {
                 state.users.unshift({
                     id,
                     name,

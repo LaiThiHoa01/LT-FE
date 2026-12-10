@@ -56,7 +56,7 @@ export default function AudioCallModal() {
                         <video ref={remoteVideoRef} className="remote-video" autoPlay playsInline />
                         {!streams.remote && (
                         <div className="video-call-placeholder">
-                            <div className={`audio-call-avatar ${isSpeaking && !isMuted ? 'speaking' : ''}`}>
+                            <div className={`audio-call-avatar ${isSpeaking && !isSpeakerMuted ? 'speaking' : ''}`}>
                                 <img src={defaultAvatar} alt={peerUsername || 'Người dùng'} />
                             </div>
                             <h3 className="audio-call-name">{peerUsername || 'Người dùng'}</h3>
@@ -72,7 +72,7 @@ export default function AudioCallModal() {
                         {streams.local && <video ref={localVideoRef} className={`local-video ${isCameraOff ? 'cam-off' : ''}`} autoPlay playsInline muted />}
                     </div>
                 )}
-                <div className={`audio-call-avatar ${isSpeaking && !isMuted ? 'speaking' : ''}`}>
+                <div className={`audio-call-avatar ${isSpeaking && !isSpeakerMuted ? 'speaking' : ''}`}>
                     <img src={defaultAvatar} alt={peerUsername || 'Người dùng'} />
                 </div>
                 <h3 className="audio-call-name">{peerUsername || 'Người dùng'}</h3>
