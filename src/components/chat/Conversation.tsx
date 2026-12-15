@@ -429,7 +429,7 @@ export default function Conversation() {
                                     isRoom={activeUser.type === 1}
                                     isHighlighted={activeMatchId === msg.id}
                                     itemRef={(el) => { messageRefs.current[msg.id] = el; }}
-                                    onCallback={!isInCall && activeUser.type === 0 ? () => initiateCall(activeUser.name) : undefined}
+                                    onCallback={!isInCall && activeUser.type === 0 ? (isVideo) => initiateCall(activeUser.name, Boolean(isVideo)) : undefined}
                                     onReply={setReply}
                                     onDelete={handleDelete}
                                     onPreview={setPreviewMedia}
