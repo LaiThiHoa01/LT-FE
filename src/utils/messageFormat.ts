@@ -7,7 +7,7 @@ export type ChatPayload =
     | { t: 'rich'; html: string; text: string }
     | { t: 'reply'; toId: string; toUser: string; quote: string; text: string; html?: string }
     | { t: 'recall'; targetId: string }
-    | { t: 'call'; status: 'connected' | 'missed'; duration?: string };
+    | { t: 'call'; status: 'connected' | 'missed'; duration?: string; isVideo?: boolean };
 
 export function encodeMessage(payload: ChatPayload): string {
     return `${PREFIX}${JSON.stringify(payload)}`;
@@ -48,7 +48,9 @@ export function getPreviewText(raw?: string): string {
         case 'recall':
             return 'Tin nhắn đã được thu hồi';
         case 'call':
-            return payload.status === 'missed' ? '[Cuộc gọi nhỡ]' : '[Cuộc gọi thoại]';
+            return payload.status === 'missed'
+                ? (payload.isVideo ? '[Cuộc gọi video nhỡ]' : '[Cuộc gọi nhỡ]')
+                : (payload.isVideo ? '[Cuộc gọi video]' : '[Cuộc gọi thoại]');
         default:
             return '';
     }
@@ -60,6 +62,6 @@ export function getSearchableText(raw?: string): string {
     if (!payload) return stripHtml(raw);
     if (payload.t === 'rich') return stripHtml(payload.text);
     if (payload.t === 'reply') return stripHtml(payload.text);
-    if (payload.t === 'call') return payload.status === 'missed' ? 'Cuộc gọi nhỡ' : 'Cuộc gọi thoại';
+    if (payload.t === 'call') return payload.status === 'missed' ? (payload.isVideo ? 'Cuộc gọi video nhỡ' : 'Cuộc gọi nhỡ') : (payload.isVideo ? 'Cuộc gọi video' : 'Cuộc gọi thoại');
     return '';
 }

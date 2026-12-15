@@ -106,12 +106,12 @@ export function formatCallDuration(seconds: number): string {
     return `${mins}:${secs}`;
 }
 function saveCallLog() {
-    const { status, peerUsername, callStartedAt } = store.getState().audio;
+    const { status, peerUsername, callStartedAt, isVideoCall } = store.getState().audio;
     if (!isCaller || !peerUsername) return;
     const duration = status === "connected" && callStartedAt
         ? formatCallDuration(Math.max(0, Math.floor((Date.now() - callStartedAt) / 1000)))
         : undefined;
-    const text = encodeMessage(duration ? { t: "call", status: "connected", duration } : { t: "call", status: "missed" });
+    const text = encodeMessage(duration ? { t: "call", status: "connected", duration, isVideo: isVideoCall } : { t: "call", status: "missed", isVideo: isVideoCall });
     sendJsonMessage({
         action: "onchat",
         data: {
